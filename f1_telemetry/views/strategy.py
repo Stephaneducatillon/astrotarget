@@ -81,7 +81,7 @@ def positions_figure(data, order, highlight) -> go.Figure:
     n = len(order)
     fig.update_layout(
         template="telemetrie", height=max(360, 22 * n + 100), showlegend=False, hovermode="closest",
-        yaxis=dict(title="Position", autorange="reversed", dtick=1, range=[n + 0.5, 0.5]),
+        yaxis=dict(title="Position", dtick=1, range=[n + 0.5, 0.5]),
         xaxis=dict(title="Tour"), margin=dict(l=56, r=40, t=20, b=40), uirevision="positions",
     )
     return fig

@@ -166,7 +166,9 @@ def _weather_badges(data):
             dbc.Badge("Pluie" if rain else "Sec", color="primary" if rain else "dark", className="me-1 wx"),
         ]
     n = data.laps["Driver"].nunique()
-    missing = [d for d in data.laps["Driver"].unique() if not data.has_telemetry(d)]
+    # pilotes ayant bouclé au moins un tour chronométré mais sans télémétrie (pas les abandons au 1er tour)
+    timed = data.laps.dropna(subset=["LapTime"])["Driver"].unique()
+    missing = [d for d in timed if not data.has_telemetry(d)]
     badges.append(dbc.Badge(f"{n} pilotes · {int(data.laps['LapNumber'].max())} tours",
                             color="dark", className="me-1 wx"))
     out = [html.Div(badges, className="mt-2")]

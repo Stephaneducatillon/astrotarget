@@ -34,7 +34,8 @@ def build_layout() -> html.Div:
     return html.Div([
         filters.layout(),
         dbc.Container(tabs, fluid=True, className="pb-4"),
-        html.Footer("Usage personnel, non commercial. Données : FastF1. Sans lien avec la Formule 1.",
+        html.Footer("Usage personnel, non commercial. Données : "
+                    f"{'FastF1' if config.DATA_SOURCE == 'fastf1' else 'OpenF1'}. Sans lien avec la Formule 1.",
                     className="footer"),
     ])
 

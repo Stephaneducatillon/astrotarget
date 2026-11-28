@@ -61,12 +61,17 @@
       if (charts && charts.layout && window.Plotly) {
         var shapes = charts.layout.shapes || [];
         var k = shapes.findIndex(function (s) { return s.name === "f1cursor"; });
-        if (k < 0) k = shapes.length;
         var upd = {};
-        upd["shapes[" + k + "]"] = {
-          name: "f1cursor", type: "line", xref: "x", yref: "paper", x0: d, x1: d, y0: 0, y1: 1,
-          line: { color: "rgba(255,255,255,0.75)", width: 1 }
-        };
+        if (k >= 0) {
+          // déplace la ligne existante (affecter un objet entier à shapes[k] en insérerait une nouvelle)
+          upd["shapes[" + k + "].x0"] = d;
+          upd["shapes[" + k + "].x1"] = d;
+        } else {
+          upd["shapes[" + shapes.length + "]"] = {
+            name: "f1cursor", type: "line", xref: "x", yref: "paper", x0: d, x1: d, y0: 0, y1: 1,
+            line: { color: "rgba(255,255,255,0.75)", width: 1 }
+          };
+        }
         window.Plotly.relayout(charts, upd);
       }
       var track = plotEl("cmp-track");

@@ -29,6 +29,7 @@ class Repository:
         self._lock = threading.Lock()
         self._loading: dict[SessionKey, threading.Lock] = {}
         self._fastf1_ready = False
+        self.source_name = config.DATA_SOURCE
 
     # ------------------------------------------------------------------ calendrier
     def years(self) -> list[int | str]:
@@ -100,8 +101,7 @@ class Repository:
             except Exception as exc:  # noqa: BLE001 — fichier abîmé : on recharge
                 log.warning("Parquet illisible pour %s (%s), rechargement", key.slug(), exc)
         self._ensure_fastf1()
-        from . import fastf1_source
-        data = fastf1_source.load_session(key, progress=progress)
+        data = _source().load_session(key, progress=progress)
         if data.laps.empty:
             raise DataUnavailableError("Aucun tour exploitable pour cette session.")
         try:
@@ -111,22 +111,28 @@ class Repository:
         return data
 
     def _ensure_fastf1(self) -> None:
-        if not self._fastf1_ready:
+        if not self._fastf1_ready and self.source_name == "fastf1":
             from . import fastf1_source
             fastf1_source.enable_cache(self.cache_dir)
             self._fastf1_ready = True
 
 
+def _source():
+    if config.DATA_SOURCE == "fastf1":
+        from . import fastf1_source
+        return fastf1_source
+    from . import openf1_source
+    return openf1_source
+
+
 @lru_cache(maxsize=32)
 def _cached_events(year: int) -> list[str]:
-    from . import fastf1_source
-    return fastf1_source.event_names(year)
+    return _source().event_names(year)
 
 
 @lru_cache(maxsize=256)
 def _cached_sessions(year: int, event: str) -> list[str]:
-    from . import fastf1_source
-    return fastf1_source.session_codes(year, event)
+    return _source().session_codes(year, event)
 
 
 def session_label(code: str) -> str:

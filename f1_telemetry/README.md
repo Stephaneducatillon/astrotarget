@@ -13,7 +13,7 @@ pinned: false
 Tableau de bord personnel pour analyser en différé les sessions de Formule 1 :
 télémétrie, rythme de course et stratégie. Fonctionne sur ordinateur et sur mobile (dès 360 px).
 
-> Usage personnel, non commercial. Aucun logo ni marque F1. Données : [FastF1](https://docs.fastf1.dev/).
+> Usage personnel, non commercial. Aucun logo ni marque F1. Données : [OpenF1](https://openf1.org) (par défaut) ou [FastF1](https://docs.fastf1.dev/).
 
 ## Fonctionnalités
 
@@ -34,7 +34,8 @@ Une session **Démo** synthétique (circuit, pilotes et écuries fictifs) permet
 l'appli sans accès aux serveurs F1. Choisir l'année « Démo ».
 
 ### Exemple : « où Norris a-t-il perdu sa pole ? »
-1. Année, Grand Prix, session **Qualifications** : le poleman et le 2ᵉ sont présélectionnés.
+1. Année, Grand Prix, session **Qualifications** : le poleman et le 2ᵉ sont présélectionnés
+   (vérifié sur Monaco 2024 : Leclerc 1:10.270, Piastri +0,154 s).
 2. Onglet **Comparaison** : la courbe d'**écart** monte là où le pilote perd du temps ;
    le **tracé** montre qui est le plus rapide sur chaque mini-secteur.
 3. Survolez la zone (ou faites glisser le curseur sur mobile) : vitesse, freinage, rapport et DRS au point près.
@@ -63,6 +64,8 @@ python -m pytest -q tests
 | `APP_USERNAME` | Identifiant | `admin` |
 | `SECRET_KEY` | Clé de session Flask (secret) | aléatoire |
 | `ALLOW_NO_AUTH` | `1` = pas de mot de passe (local uniquement) | `0` |
+| `DATA_SOURCE` | `openf1` ou `fastf1` | `fastf1` si `F1_USERNAME` est défini, sinon `openf1` |
+| `F1_USERNAME` / `F1_PASSWORD` | Compte F1 avec abonnement F1 TV, requis par FastF1 (secrets) | — |
 | `DATA_DIR` | Fichiers Parquet nettoyés | `storage/parquet` |
 | `FASTF1_CACHE_DIR` | Cache brut FastF1 | `storage/fastf1_cache` |
 | `DEFAULT_YEAR` | Année ouverte au démarrage (`2025`, `demo`…) | saison en cours |
@@ -74,14 +77,29 @@ Sans `APP_PASSWORD` ni `ALLOW_NO_AUTH=1`, l'appli refuse de démarrer : aucun se
 
 ## Données
 
-- **Chargement à la demande** : au premier accès, la session est téléchargée par FastF1
-  (message de progression, 30 s à 2 min), nettoyée puis stockée en **Parquet**
+### Source
+Depuis 2025, les serveurs de chronométrage F1 exigent un compte avec **abonnement F1 TV**
+(payant) : FastF1 3.9 ne fonctionne plus sans identifiants. Pour rester à 0 €, la source par
+défaut est **OpenF1** (API gratuite pour l'historique) : tours, secteurs, pneus, arrêts,
+positions, météo, direction de course (SC, VSC, drapeau rouge, tours supprimés) et télémétrie
+(≈ 3,7 Hz) — **mais seulement depuis 2023**. Avec un abonnement F1 TV, définir `F1_USERNAME`
+et `F1_PASSWORD` (secrets) bascule sur FastF1 (télémétrie depuis 2018). Les deux sources
+produisent exactement le même format : les vues ne changent pas.
+
+Limites d'OpenF1 : pas de numéros de virages (l'orientation du circuit est calculée
+automatiquement) ; quelques secondes d'écart possibles sur les bornes de tour.
+
+### Chargement
+- **Chargement à la demande** : au premier accès, la session est téléchargée (message de
+  progression, ≈ 1 min 45 avec OpenF1 : 2 requêtes par pilote), nettoyée puis stockée en **Parquet**
   (`DATA_DIR/<année>/<GP>/<session>/`). Les accès suivants lisent le Parquet (≈ 1 s), puis
   la mémoire (3 dernières sessions).
 - **Préchargement (F9)** : `python scripts/preload.py 2025` (qualifs, sprints, courses) ;
   `--last` pour le dernier GP seulement, `--practice` pour ajouter les essais libres,
   `--size` pour mesurer le volume. À planifier après chaque GP (cron de l'hébergeur, ou
   GitHub Actions si le stockage est accessible depuis l'Action).
+- **Volume mesuré** (Monaco 2024, OpenF1) : qualifs 6 Mo, course 14 Mo. Une saison
+  (≈ 24 GP, qualifs + course + sprints) ≈ **0,5 Go** ; ≈ 1 Go avec les essais libres.
 - Toutes les durées sont en secondes, distances en mètres, vitesses en km/h.
 
 ### Règle de comparaison
@@ -99,7 +117,9 @@ f1_telemetry/
 ├── config.py            # configuration par variables d'environnement
 ├── data/                # DONNÉES
 │   ├── model.py         #   format normalisé (SessionData) commun à toutes les sources
-│   ├── fastf1_source.py #   chargement + nettoyage FastF1, découpage de la télémétrie par tour
+│   ├── openf1_source.py #   chargement + nettoyage OpenF1 (source par défaut, gratuite)
+│   ├── fastf1_source.py #   chargement + nettoyage FastF1 (abonnement F1 TV)
+│   ├── processing.py    #   découpage de la télémétrie par tour (commun aux sources)
 │   ├── demo_source.py   #   session synthétique
 │   ├── store.py         #   Parquet
 │   ├── repository.py    #   mémoire → Parquet → source
@@ -140,4 +160,5 @@ pas de veille) ; Hugging Face Spaces pour démarrer en 5 minutes :
 
 - **Pilotes comparés** : 3 au maximum (`MAX_COMPARED_DRIVERS`).
 - **Essais libres** : chargés à la demande ; préchargement seulement avec `--practice`.
-- **Années** : télémétrie depuis 2018 ; les résultats historiques (Jolpica, depuis 1950) ne sont pas encore intégrés.
+- **Années** : télémétrie depuis 2023 avec OpenF1 (2018 avec FastF1 + F1 TV) ; les résultats historiques (Jolpica, depuis 1950) ne sont pas encore intégrés.
+- **Volume d'une saison** : ≈ 0,5 Go (1 Go avec essais libres), mesuré sur données réelles.
