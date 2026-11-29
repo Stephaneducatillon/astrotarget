@@ -1,0 +1,69 @@
+name: ISS Transit – APK Android
+
+on:
+  push:
+    paths:
+      - 'iss_transit_app/**'
+      - '.github/workflows/iss-transit-apk.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: iss_transit_app
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: iss_transit_app/package-lock.json
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+
+      - uses: android-actions/setup-android@v3
+
+      - name: Dépendances
+        run: npm ci
+
+      - name: Auto-test du moteur de calcul
+        run: npm test
+
+      - name: Construction de l'application web + synchronisation Capacitor
+        run: npm run build && npx cap sync android
+
+      - name: Compilation de l'APK
+        working-directory: iss_transit_app/android
+        env:
+          VERSION_CODE: ${{ github.run_number }}
+        run: |
+          chmod +x gradlew
+          ./gradlew --no-daemon assembleDebug
+          cp app/build/outputs/apk/debug/app-debug.apk ../ISS-Transit.apk
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ISS-Transit-apk
+          path: iss_transit_app/ISS-Transit.apk
+
+      - name: Publication (Release GitHub)
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: iss-transit-v1.0.${{ github.run_number }}
+          name: ISS Transit 1.0.${{ github.run_number }}
+          target_commitish: ${{ github.sha }}
+          make_latest: true
+          files: iss_transit_app/ISS-Transit.apk
+          body: |
+            Application Android **ISS Transit** : prévision des transits de l'ISS devant la Lune et le Soleil.
+
+            **Installation** : ouvrez cette page sur votre smartphone ou tablette, touchez `ISS-Transit.apk`, puis autorisez l'installation depuis cette source si Android le demande.

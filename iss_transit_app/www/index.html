@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#0b1020">
+  <title>ISS Transit</title>
+  <link rel="stylesheet" href="leaflet/leaflet.css">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header class="top">
+    <div class="brand"><span class="logo" aria-hidden="true"></span><div><h1>ISS Transit</h1><p>Transits de l'ISS devant la Lune et le Soleil</p></div></div>
+    <button id="btnSettings" class="icon-btn" aria-label="Réglages">⚙</button>
+  </header>
+
+  <main id="viewMain">
+    <section class="card">
+      <h2><span class="num">1</span> Votre position</h2>
+      <button id="btnGps" class="btn primary wide">📍 Me géolocaliser (GPS)</button>
+      <p id="gpsStatus" class="muted small"></p>
+      <div class="grid3">
+        <label>Latitude<input id="lat" type="number" step="0.0001" inputmode="decimal" placeholder="48.8566"></label>
+        <label>Longitude<input id="lon" type="number" step="0.0001" inputmode="decimal" placeholder="2.3522"></label>
+        <label>Altitude (m)<input id="alt" type="number" step="1" inputmode="numeric" placeholder="0"></label>
+      </div>
+      <label class="range">Distance maximale de déplacement : <b><span id="distVal">50</span> km</b>
+        <input id="dist" type="range" min="5" max="300" step="5" value="50">
+      </label>
+    </section>
+
+    <section class="card">
+      <h2><span class="num">2</span> Votre instrument</h2>
+      <select id="instrument"></select>
+      <div id="customBox" class="grid2 hidden">
+        <label>Focale (mm)<input id="cFocal" type="number" step="1" inputmode="decimal"></label>
+        <label>Taille pixel (µm)<input id="cPixel" type="number" step="0.01" inputmode="decimal"></label>
+        <label>Capteur largeur (mm)<input id="cW" type="number" step="0.01" inputmode="decimal"></label>
+        <label>Capteur hauteur (mm)<input id="cH" type="number" step="0.01" inputmode="decimal"></label>
+      </div>
+      <label class="inline">Barlow / réducteur ×<input id="barlow" type="number" step="0.1" min="0.3" max="5" value="1" inputmode="decimal"></label>
+      <p id="fovInfo" class="muted small"></p>
+    </section>
+
+    <section class="card">
+      <h2><span class="num">3</span> Cible</h2>
+      <div class="toggles">
+        <label class="toggle"><input type="checkbox" id="tSun" checked><span>☀️ Soleil</span></label>
+        <label class="toggle"><input type="checkbox" id="tMoon" checked><span>🌙 Lune</span></label>
+      </div>
+      <label class="inline">Hauteur minimale de l'astre (°)<input id="minAlt" type="number" min="0" max="60" step="1" value="5" inputmode="numeric"></label>
+    </section>
+
+    <button id="btnSearch" class="btn primary wide big">🔭 Chercher les transits (15 jours)</button>
+    <div id="progress" class="progress hidden"><div></div></div>
+    <p id="tleStatus" class="muted small center"></p>
+
+    <section id="results"></section>
+  </main>
+
+  <main id="viewDetail" class="hidden">
+    <button id="btnBack" class="btn ghost">← Retour à la liste</button>
+    <div id="detail"></div>
+  </main>
+
+  <main id="viewSettings" class="hidden">
+    <button id="btnBack2" class="btn ghost">← Retour</button>
+    <section class="card">
+      <h2>Éléments orbitaux de l'ISS (TLE)</h2>
+      <p id="tleInfo" class="small"></p>
+      <button id="btnTleRefresh" class="btn primary wide">⟳ Mettre à jour depuis Internet</button>
+      <p class="muted small">Si aucune connexion n'est disponible, collez ici les deux lignes TLE de l'ISS (copiées depuis celestrak.org par exemple) :</p>
+      <textarea id="tleManual" rows="3" placeholder="1 25544U 98067A ...&#10;2 25544  51.6..."></textarea>
+      <button id="btnTleManual" class="btn wide">Utiliser ce TLE</button>
+    </section>
+    <section class="card">
+      <h2>À propos</h2>
+      <p class="small">Calcul local : propagation orbitale SGP4 (satellite.js) et éphémérides du Soleil et de la Lune (Astronomy Engine). Les éléments orbitaux sont téléchargés depuis CelesTrak.</p>
+      <p class="small">La précision dépend de la fraîcheur des éléments orbitaux : l'ISS effectue régulièrement des manœuvres. <b>Recalculez la veille et le jour même</b> ; une erreur de quelques secondes ou de quelques centaines de mètres est normale pour un transit à plus de 3 jours.</p>
+      <p class="small warn">⚠️ Ne regardez jamais le Soleil sans filtre solaire certifié, ni à l'œil nu ni dans un instrument.</p>
+    </section>
+  </main>
+
+  <script src="app.js"></script>
+</body>
+</html>

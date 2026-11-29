@@ -1,0 +1,25 @@
+{
+  "name": "iss-transit-finder",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Prévision des transits de l'ISS devant la Lune et le Soleil",
+  "type": "module",
+  "scripts": {
+    "build": "node build.mjs",
+    "test": "node test/selftest.mjs",
+    "sync": "npm run build && npx cap sync android"
+  },
+  "dependencies": {
+    "@capacitor/android": "^8.6.3",
+    "@capacitor/app": "^8.1.2",
+    "@capacitor/core": "^8.6.3",
+    "@capacitor/geolocation": "^8.2.6",
+    "astronomy-engine": "^2.1.19",
+    "leaflet": "^1.9.4",
+    "satellite.js": "^7.2.0"
+  },
+  "devDependencies": {
+    "@capacitor/cli": "^8.6.3",
+    "esbuild": "^0.28.2"
+  }
+}

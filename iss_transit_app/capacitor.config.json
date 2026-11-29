@@ -1,0 +1,9 @@
+{
+  "appId": "fr.astrotarget.isstransit",
+  "appName": "ISS Transit",
+  "webDir": "www",
+  "android": { "allowMixedContent": false },
+  "plugins": {
+    "CapacitorHttp": { "enabled": true }
+  }
+}
