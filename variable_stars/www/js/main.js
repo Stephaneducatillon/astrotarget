@@ -31,12 +31,7 @@
       });
     },
     showTab(name) {
-      // Application Android : les liens externes s'ouvrent dans le navigateur du système
-    document.addEventListener('click', (e) => {
-      const a = e.target.closest('a[target="_blank"]');
-      if (a && Platform.isNative) { e.preventDefault(); Platform.openExternal(a.href); }
-    });
-    document.querySelectorAll('.tab').forEach((b) => b.classList.toggle('active', b.dataset.tab === name));
+      document.querySelectorAll('.tab').forEach((b) => b.classList.toggle('active', b.dataset.tab === name));
       document.querySelectorAll('.tabpanel').forEach((p) => p.classList.toggle('active', p.id === 'tab-' + name));
       Platform.store.set('tab', name);
     },
@@ -57,6 +52,11 @@
       applyTheme(THEMES[(i + 1) % THEMES.length][0]);
       Sky.compute(); // redessine avec les nouvelles couleurs
     };
+    // Application Android : les liens externes s'ouvrent dans le navigateur du système
+    document.addEventListener('click', (e) => {
+      const a = e.target.closest('a[target="_blank"]');
+      if (a && Platform.isNative) { e.preventDefault(); Platform.openExternal(a.href); }
+    });
     document.querySelectorAll('.tab').forEach((b) => { b.onclick = () => app.showTab(b.dataset.tab); });
     if (!window.GCVS_CATALOG) app.toast('Catalogue GCVS introuvable (data/gcvs.js)');
     Sky.init(app);

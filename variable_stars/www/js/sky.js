@@ -7,7 +7,7 @@
 
   let app, stars, rows = [], shown = PAGE, night = null, ctxJd = 0;
   let program = new Set(store.get('program', []));
-  let skyChart = null, dialogStar = null;
+  let skyChart = null, dialogStar = null, starMapMode = 'sky';
 
   const pad = (n) => String(n).padStart(2, '0');
   const toLocalInput = (d) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
@@ -24,7 +24,7 @@
   }
 
   function saveForm() {
-    const ids = ['loc-name', 'loc-lat', 'loc-lon', 'loc-elev', 'f-mode', 'f-alt', 'f-mag', 'f-amp', 'f-type', 'f-con', 'f-sort'];
+    const ids = ['loc-name', 'loc-lat', 'loc-lon', 'loc-elev', 'f-mode', 'f-alt', 'f-mag', 'f-amp', 'f-per', 'f-per-min', 'f-per-max', 'f-type', 'f-con', 'f-sort'];
     const v = {}; ids.forEach((id) => { v[id] = $(id).value; });
     v['f-program'] = $('f-program').checked;
     store.set('sky', v);
@@ -56,6 +56,8 @@
     const minAlt = parseFloat($('f-alt').value) || 0;
     const magLim = parseFloat($('f-mag').value);
     const ampMin = parseFloat($('f-amp').value) || 0;
+    const perMin = parseFloat($('f-per-min').value), perMax = parseFloat($('f-per-max').value);
+    const perFilter = isFinite(perMin) || isFinite(perMax);
     const fam = $('f-type').value, con = $('f-con').value;
     const q = $('f-search').value.trim().toLowerCase();
     const onlyProg = $('f-program').checked;
@@ -67,6 +69,8 @@
       if (onlyProg && !program.has(s.name)) continue;
       if (isFinite(magLim) && s.max > magLim) continue;
       if (ampMin > 0 && !(s.amp >= ampMin)) continue;
+      // filtre de période : les étoiles sans période connue sont exclues dès qu'une borne est fixée
+      if (perFilter && !(s.period > 0 && !(s.period < perMin) && !(s.period > perMax))) continue;
       if (fam && s.fam !== fam) continue;
       if (con && s.con !== con) continue;
       if (q && !(s.name.toLowerCase().includes(q) || (s.type || '').toLowerCase() === q)) continue;
@@ -94,11 +98,13 @@
       amp: (a, b) => (b.s.amp ?? -1) - (a.s.amp ?? -1),
       name: (a, b) => a.s.name.localeCompare(b.s.name, 'fr'),
       transit: (a, b) => a.transit - b.transit,
+      period: (a, b) => (a.s.period ?? Infinity) - (b.s.period ?? Infinity),
     }[sort];
     rows.sort(cmp);
     shown = PAGE;
     renderSummary(loc, jd);
     renderTable();
+    drawMap();
     $('sky-form-summary').textContent = `${loc.name || 'Lieu'} (${loc.lat.toFixed(2)}°, ${loc.lon.toFixed(2)}°) · ${Astro.dateFromJd(jd).toLocaleString('fr-FR', { dateStyle: 'medium', timeStyle: 'short' })} · hauteur ≥ ${minAlt}° · mag ≤ ${isFinite(magLim) ? magLim : '∞'}`;
   }
 
@@ -140,6 +146,25 @@
     $('btn-more').hidden = rows.length <= shown;
   }
 
+  function drawMap() {
+    if (!$('map-card').open) return;
+    const loc = location();
+    SkyMap.horizon($('sky-map'), { lat: loc.lat, lon: loc.lon, jd: ctxJd, points: rows.slice(0, shown), onPick: openStar });
+  }
+
+  // Carte de la fiche étoile : position dans le ciel ou carte de champ
+  function drawStarMap(mode) {
+    const s = dialogStar, loc = location();
+    document.querySelectorAll('.map-tabs .btn').forEach((b) => b.classList.toggle('active', b.dataset.map === mode));
+    if (mode === 'sky') {
+      const r = SkyMap.horizon($('sd-map'), { lat: loc.lat, lon: loc.lon, jd: ctxJd, highlight: s });
+      $('sd-map-note').textContent = r.note || `Le cercle orange repère ${s.name} au ${new Date(Astro.dateFromJd(ctxJd)).toLocaleString('fr-FR', { dateStyle: 'short', timeStyle: 'short' })}.`;
+    } else {
+      SkyMap.field($('sd-map'), { star: s, fov: +mode, onPick: openStar });
+      $('sd-map-note').textContent = `Champ de ${mode}° centré sur ${s.name}, nord en haut, est à gauche. Points pleins : étoiles jusqu'à la magnitude 5 ; cercles bleus : autres variables (touchez pour leur fiche).`;
+    }
+  }
+
   function toggleProgram(name) {
     if (program.has(name)) program.delete(name); else program.add(name);
     store.set('program', [...program]);
@@ -156,7 +181,7 @@
     }
     const d = Astro.dateFromJd(ctxJd);
     const fname = `variables_${(loc.name || 'lieu').replace(/\W+/g, '_')}_${d.getFullYear()}${pad(d.getMonth() + 1)}${pad(d.getDate())}_${pad(d.getHours())}${pad(d.getMinutes())}.csv`;
-    Platform.saveFile(fname, '﻿' + lines.join('\r\n'), 'text/csv;charset=utf-8').then(() => app.toast('Liste exportée : ' + fname));
+    Platform.saveFile(fname, '\ufeff' + lines.join('\r\n'), 'text/csv;charset=utf-8').then((r) => r && app.toast('Liste exportée : ' + fname));
   }
 
   // ── Fiche étoile ──────────────────────────────────────────────────────────
@@ -189,6 +214,7 @@
     $('sd-vsp').href = 'https://apps.aavso.org/vsp/?star=' + nm;
     $('sd-lcg').href = 'https://www.aavso.org/LCGv2/index.htm?ident=' + nm;
     $('star-dialog').showModal();
+    drawStarMap(starMapMode);
     drawAltitude(s, p, loc);
   }
 
@@ -289,13 +315,28 @@
 
     let timer;
     const debounced = () => { clearTimeout(timer); timer = setTimeout(compute, 250); };
-    ['loc-lat', 'loc-lon', 'loc-elev', 'obs-datetime', 'f-mode', 'f-alt', 'f-mag', 'f-amp', 'f-type', 'f-con', 'f-sort', 'f-program', 'f-search']
+    ['loc-lat', 'loc-lon', 'loc-elev', 'obs-datetime', 'f-mode', 'f-alt', 'f-mag', 'f-amp', 'f-per', 'f-per-min', 'f-per-max', 'f-type', 'f-con', 'f-sort', 'f-program', 'f-search']
       .forEach((id) => $(id).addEventListener(id === 'f-search' ? 'input' : 'change', debounced));
     $('loc-name').addEventListener('change', saveForm);
     $('btn-now').onclick = () => { $('obs-datetime').value = toLocalInput(new Date()); compute(); };
     $('btn-search-place').onclick = searchPlace;
     $('btn-geoloc').onclick = geolocate;
-    $('btn-more').onclick = () => { shown += PAGE; renderTable(); };
+    // préréglages de période
+    $('f-per').addEventListener('change', () => {
+      const v = $('f-per').value;
+      if (v === 'custom') return;
+      const [a, b] = v ? v.split('-') : ['', ''];
+      $('f-per-min').value = a; $('f-per-max').value = b || '';
+    });
+    ['f-per-min', 'f-per-max'].forEach((id) => $(id).addEventListener('input', () => { $('f-per').value = 'custom'; }));
+    $('map-card').addEventListener('toggle', drawMap);
+    let resizeTimer;
+    window.addEventListener('resize', () => { clearTimeout(resizeTimer); resizeTimer = setTimeout(() => { drawMap(); if ($('star-dialog').open) drawStarMap(starMapMode); }, 200); });
+    document.querySelector('.map-tabs').addEventListener('click', (e) => {
+      const b = e.target.closest('[data-map]');
+      if (b) { starMapMode = b.dataset.map; drawStarMap(starMapMode); }
+    });
+    $('btn-more').onclick = () => { shown += PAGE; renderTable(); drawMap(); };
     $('btn-export-list').onclick = exportList;
     document.querySelector('#star-table tbody').addEventListener('click', (e) => {
       const pb = e.target.closest('[data-prog]');

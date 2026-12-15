@@ -6,10 +6,11 @@ Application **hors ligne** pour PC (Windows, macOS, Linux) et **Android** (smart
    (≈ 50 000 étoiles du GCVS 5.1 embarquées, pas besoin d'internet sur le terrain).
    - lieu : saisie lat./long., recherche par nom (internet requis) ou position GPS ;
    - visibilité « à l'instant choisi » ou « pendant la nuit » (Soleil < −12°) ;
-   - filtres : hauteur minimale, magnitude, amplitude, type (Mira, SR, céphéides, RR Lyr, éclipses, cataclysmiques…), constellation, recherche, « mon programme » (☆) ;
+   - filtres : hauteur minimale, magnitude, amplitude, **période** (durée d'un cycle : préréglages < 1 j, 1–10 j, 10–100 j, 100–1000 j, > 1000 j, ou bornes libres), type (Mira, SR, céphéides, RR Lyr, éclipses, cataclysmiques…), constellation, recherche, « mon programme » (☆) ;
+   - **carte du ciel** à l'heure choisie (zénith au centre, horizon au bord) avec étoiles brillantes, constellations, Lune et variables de la liste ;
    - hauteur, azimut, heure de culmination, phase et prochain maximum/minimum (éphémérides GCVS) ;
    - résumé de la nuit : coucher/lever du Soleil, nuit astronomique, Lune (phase, hauteur) ;
-   - fiche étoile : courbe de hauteur sur la nuit (avec la Lune), liens VSX, cartes AAVSO (VSP) ;
+   - fiche étoile : **position repérée sur la carte du ciel**, **carte de champ** 20° ou 50° pour la trouver, courbe de hauteur sur la nuit (avec la Lune), liens VSX, cartes AAVSO (VSP) ;
    - export de la liste en CSV (séparateur `;`, s'ouvre directement dans Excel).
 2. **Courbes** : import d'un fichier **CSV, TXT, XLS, XLSX** (ou d'un fichier AAVSO) et tracé de la courbe de lumière.
    - colonnes reconnues automatiquement (date/JD, magnitude, erreur, filtre, étoile…) et modifiables ;
@@ -57,7 +58,7 @@ Structure :
   - `js/sky.js` onglet Ciel, `js/curves.js` import et courbes, `js/aavso.js` rapport AAVSO ;
   - `data/gcvs.js` catalogue généré ; `lib/` Chart.js et SheetJS (copiés par `npm run vendor`).
 - `electron/` — application de bureau ; `android/` — projet Android (Capacitor).
-- `tools/build_catalog.py` — régénère le catalogue (voir l'en-tête du script).
+- `tools/build_catalog.py` — régénère le catalogue ; `tools/build_bright.py` — étoiles brillantes du fond de carte (HYG).
 
 ## Sources et précision
 

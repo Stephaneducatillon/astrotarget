@@ -62,6 +62,21 @@
             <label>Amplitude ≥ <input id="f-amp" type="number" value="0" step="0.1" min="0"></label>
           </div>
           <div class="row">
+            <label>Période (durée d'un cycle)
+              <select id="f-per">
+                <option value="">Toutes</option>
+                <option value="0-1">moins d'un jour</option>
+                <option value="1-10">1 à 10 jours</option>
+                <option value="10-100">10 à 100 jours</option>
+                <option value="100-1000">100 à 1000 jours</option>
+                <option value="1000-">plus de 1000 jours</option>
+                <option value="custom">personnalisée</option>
+              </select>
+            </label>
+            <label>de (j) <input id="f-per-min" type="number" step="any" min="0" placeholder="0"></label>
+            <label>à (j) <input id="f-per-max" type="number" step="any" min="0" placeholder="∞"></label>
+          </div>
+          <div class="row">
             <label>Type <select id="f-type"><option value="">Tous</option></select></label>
             <label>Constellation <select id="f-con"><option value="">Toutes</option></select></label>
             <label>Recherche <input id="f-search" type="search" placeholder="R Leo, Mira, EA…"></label>
@@ -75,6 +90,7 @@
                 <option value="amp">Amplitude</option>
                 <option value="name">Nom</option>
                 <option value="transit">Culmination</option>
+                <option value="period">Période</option>
               </select>
             </label>
           </div>
@@ -83,6 +99,12 @@
       </details>
 
       <div id="sky-summary" class="card summary"></div>
+
+      <details id="map-card" class="card collapsible" open>
+        <summary>Carte du ciel à l'heure choisie</summary>
+        <p class="hint">Zénith au centre, horizon sur le bord, nord en haut et est à gauche, comme en regardant le ciel au-dessus de soi. Points bleus : les variables affichées dans la liste ci-dessous, selon vos filtres et votre tri (touchez-en un pour ouvrir sa fiche).</p>
+        <div class="map-box"><canvas id="sky-map" aria-label="Carte du ciel"></canvas></div>
+      </details>
 
       <div class="card">
         <div class="list-head">
@@ -237,6 +259,14 @@
       <button class="btn small" aria-label="Fermer">✕</button>
     </form>
     <div id="sd-body"></div>
+    <div class="row map-tabs" role="tablist">
+      <button type="button" class="btn small active" data-map="sky">Position dans le ciel</button>
+      <button type="button" class="btn small" data-map="20">Carte de champ 20°</button>
+      <button type="button" class="btn small" data-map="50">Champ 50°</button>
+    </div>
+    <div class="map-box"><canvas id="sd-map" aria-label="Carte de l'étoile"></canvas></div>
+    <p id="sd-map-note" class="hint"></p>
+    <h3 class="sub">Hauteur pendant la nuit</h3>
     <div class="chart-box small"><canvas id="sd-chart"></canvas></div>
     <div class="row actions">
       <button id="sd-program" class="btn small"></button>
@@ -257,9 +287,11 @@
   <script src="lib/chart.umd.min.js"></script>
   <script src="lib/xlsx.full.min.js"></script>
   <script src="data/gcvs.js"></script>
+  <script src="data/bright.js"></script>
   <script src="js/platform.js"></script>
   <script src="js/astro.js"></script>
   <script src="js/catalog.js"></script>
+  <script src="js/skymap.js"></script>
   <script src="js/sky.js"></script>
   <script src="js/curves.js"></script>
   <script src="js/aavso.js"></script>
