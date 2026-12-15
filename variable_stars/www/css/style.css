@@ -133,6 +133,11 @@ textarea { font: 13px/1.4 ui-monospace, "Cascadia Mono", Menlo, monospace; color
 .map-tabs { margin-top: 10px; }
 .map-tabs .btn.active { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
 h3.sub { font-size: 14px; margin: 12px 0 4px; color: var(--text-2); }
+.chips { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin: 0 0 10px; }
+.chips-label { font-size: 13px; color: var(--text-2); margin-right: 2px; }
+.chip { font: inherit; font-size: 13px; border: 1px solid var(--border); background: var(--surface-2); color: var(--text); border-radius: 999px; padding: 4px 11px; cursor: pointer; }
+.chip:hover { border-color: var(--accent); }
+.chip.active { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
 .place-results { display: flex; flex-direction: column; gap: 2px; }
 .place-results button { text-align: left; border: 0; background: var(--surface-2); color: var(--text); border-radius: 6px; padding: 6px 8px; cursor: pointer; font-size: 13px; }
 

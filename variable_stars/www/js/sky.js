@@ -105,7 +105,8 @@
     renderSummary(loc, jd);
     renderTable();
     drawMap();
-    $('sky-form-summary').textContent = `${loc.name || 'Lieu'} (${loc.lat.toFixed(2)}°, ${loc.lon.toFixed(2)}°) · ${Astro.dateFromJd(jd).toLocaleString('fr-FR', { dateStyle: 'medium', timeStyle: 'short' })} · hauteur ≥ ${minAlt}° · mag ≤ ${isFinite(magLim) ? magLim : '∞'}`;
+    document.querySelectorAll('.chips .chip').forEach((c) => c.classList.toggle('active', c.dataset.per === $('f-per').value));
+    $('sky-form-summary').textContent = `${loc.name || 'Lieu'} (${loc.lat.toFixed(2)}°, ${loc.lon.toFixed(2)}°) · ${Astro.dateFromJd(jd).toLocaleString('fr-FR', { dateStyle: 'medium', timeStyle: 'short' })} · hauteur ≥ ${minAlt}° · mag ≤ ${isFinite(magLim) ? magLim : '∞'}${perFilter ? ` · période ${isFinite(perMin) ? perMin : 0}–${isFinite(perMax) ? perMax : '∞'} j` : ''} (toucher pour modifier les filtres)`;
   }
 
   function renderSummary(loc, jd) {
@@ -329,6 +330,13 @@
       $('f-per-min').value = a; $('f-per-max').value = b || '';
     });
     ['f-per-min', 'f-per-max'].forEach((id) => $(id).addEventListener('input', () => { $('f-per').value = 'custom'; }));
+    // boutons de période au-dessus de la liste (mêmes valeurs que le menu des filtres)
+    document.querySelector('.chips').addEventListener('click', (e) => {
+      const c = e.target.closest('[data-per]');
+      if (!c) return;
+      $('f-per').value = c.dataset.per;
+      $('f-per').dispatchEvent(new Event('change'));
+    });
     $('map-card').addEventListener('toggle', drawMap);
     let resizeTimer;
     window.addEventListener('resize', () => { clearTimeout(resizeTimer); resizeTimer = setTimeout(() => { drawMap(); if ($('star-dialog').open) drawStarMap(starMapMode); }, 200); });
