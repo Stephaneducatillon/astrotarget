@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Transit ISS</title>
+<link rel="icon" href="icone.ico">
+<link rel="stylesheet" href="vendor/leaflet.css">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<form id="form" class="panel" aria-label="Paramètres de recherche">
+  <header>
+    <h1>Transit ISS</h1>
+    <button type="button" id="night" class="ghost" aria-pressed="false" title="Affichage rouge pour préserver la vision nocturne">Mode nuit</button>
+  </header>
+
+  <fieldset>
+    <legend>Lieu d'observation</legend>
+    <div class="row">
+      <input id="place" type="search" placeholder="Ville ou village" aria-label="Rechercher une ville" autocomplete="off">
+      <button type="button" id="placeBtn">Chercher</button>
+    </div>
+    <ul id="places" hidden></ul>
+    <div class="row three">
+      <label>Latitude<input id="lat" type="number" step="any" min="-90" max="90" required></label>
+      <label>Longitude<input id="lon" type="number" step="any" min="-180" max="180" required></label>
+      <label>Altitude (m)<input id="alt" type="number" step="1" min="-430" max="9000" required></label>
+    </div>
+    <button type="button" id="gps" class="ghost">Utiliser ma position</button>
+    <p class="hint">Vous pouvez aussi cliquer sur la carte.</p>
+  </fieldset>
+
+  <fieldset>
+    <legend>Recherche</legend>
+    <div class="row">
+      <label>À partir du<input id="start" type="date" required></label>
+      <label>Durée (jours)<input id="days" type="number" min="1" max="30" required></label>
+    </div>
+    <label class="slider">Déplacement maximal <output id="radiusOut"></output>
+      <input id="radius" type="range" min="0" max="300" step="10"></label>
+    <label class="slider">Hauteur minimale de l'astre <output id="minAltOut"></output>
+      <input id="minAlt" type="range" min="5" max="60" step="1"></label>
+    <div class="checks">
+      <label><input type="checkbox" id="sun"> Soleil</label>
+      <label><input type="checkbox" id="moon"> Lune</label>
+    </div>
+  </fieldset>
+
+  <fieldset>
+    <legend>Satellites</legend>
+    <div class="checks column" id="sats"></div>
+    <div class="row">
+      <input id="norad" inputmode="numeric" pattern="[1-9][0-9]{0,4}" placeholder="N° NORAD" aria-label="Numéro NORAD d'un autre satellite">
+      <button type="button" id="addSat">Ajouter</button>
+    </div>
+  </fieldset>
+
+  <button id="go" class="primary">Calculer les transits</button>
+  <progress id="progress" max="1" value="0" hidden></progress>
+  <p id="status" role="status"></p>
+</form>
+
+<main>
+  <div id="map"></div>
+  <section id="detail" class="panel" hidden aria-label="Détail du transit"></section>
+</main>
+
+<aside class="panel" aria-label="Transits trouvés">
+  <header>
+    <h2 id="count">Transits</h2>
+    <label class="small"><input type="checkbox" id="onlyHere"> Sans déplacement</label>
+  </header>
+  <ol id="list"></ol>
+  <p class="hint" id="tz"></p>
+</aside>
+
+<script src="vendor/leaflet.js"></script>
+<script src="vendor/satellite.min.js"></script>
+<script src="vendor/astronomy.browser.min.js"></script>
+<script src="engine.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

@@ -1,0 +1,2 @@
+*.bat text eol=crlf
+web/vendor/** -text
