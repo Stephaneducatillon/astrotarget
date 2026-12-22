@@ -87,6 +87,8 @@ def _num(v):
 def frame_type(text: str) -> str | None:
     """Type de brute d'après IMAGETYP ou un nom de fichier/dossier."""
     t = text.lower()
+    if t.startswith("light"):             # « Light_Flat Galaxy… » reste une brute
+        return "light"
     for key, words in (("darkflat", ("darkflat", "dark flat", "flatdark", "flat dark", "dark_flat", "flat_dark")),
                        ("bias", ("bias", "offset", "zero")), ("flat", ("flat",)),
                        ("dark", ("dark",)), ("light", ("light", "brute", "object", "science"))):
@@ -102,6 +104,11 @@ def _fits_meta(h) -> dict:
             "object": str(get("OBJECT") or "").strip(), "date": str(get("DATE-OBS") or "").strip(),
             "type": frame_type(str(get("IMAGETYP") or get("FRAME") or "")),
             "focal": _num(get("FOCALLEN")), "pixel": _num(get("XPIXSZ"))}
+    n = _num(get("STACKCNT"))
+    if n:
+        meta["stacked"] = int(n)
+    if "seestar" in " ".join(str(get(k) or "") for k in ("INSTRUME", "TELESCOP", "CREATOR")).lower():
+        meta["seestar"] = True
     if get("ASLINEAR") is not None:
         meta["linear"] = bool(get("ASLINEAR"))
     p = str(get("BAYERPAT") or get("COLORTYP") or "").strip().upper()

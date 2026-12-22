@@ -62,6 +62,7 @@ class Frame:
     gain: list = field(default_factory=list)
     offset: np.ndarray | None = None
     weight: list = field(default_factory=list)
+    score: float = 0.0
     status: str = "ok"                # ok, ou la raison de l'exclusion
 
     def row(self) -> dict:
@@ -311,7 +312,9 @@ class Pipeline:
             self.warn("La référence choisie n'est pas dans les brutes : choix automatique.")
         fw = np.median([f.fwhm for f in ok])
         cnt = np.median([f.count for f in ok])
-        return max(ok, key=lambda f: min(f.count / cnt, 1.5) * (fw / f.fwhm) ** 2 * f.roundness)
+        for f in ok:
+            f.score = min(f.count / cnt, 1.5) * (fw / f.fwhm) ** 2 * f.roundness
+        return max(ok, key=lambda f: f.score)
 
     # ── Exécution ──
     def run(self, lights, bias=(), darks=(), flats=(), darkflats=()) -> list[Result]:
@@ -333,8 +336,8 @@ class Pipeline:
         frames = self.analyse(lights, None if self.s.drizzle and self.s.cfa != "none" else keep)
         self.select(frames)
         ref = self._pick_reference(frames)
+        ref = self._align_centered(frames, ref)
         self.log(f"Référence : {Path(ref.path).name} ({ref.count} étoiles, FWHM {ref.fwhm:.2f} px)")
-        self._align(frames, ref)
         groups = defaultdict(list)
         for f in frames:
             if f.status == "ok":
@@ -358,6 +361,28 @@ class Pipeline:
         self.progress(1.0, "Terminé")
         self.log(f"Terminé en {time.time() - t0:.0f} s")
         return results
+
+    def _align_centered(self, frames, ref) -> Frame:
+        """Aligne ; si le champ tourne (monture alt-azimutale), prend pour référence
+        une bonne brute au milieu de la rotation : le champ commun est plus grand."""
+        before = [f.status for f in frames]
+        self._align(frames, ref)
+        ok = [f for f in frames if f.status == "ok"]
+        if self.s.reference or len(ok) < 3:
+            return ref
+        # Modulo 180° : un retournement au méridien couvre le même rectangle
+        a = np.radians([f.transform.rotation for f in ok]) * 2
+        diff = np.abs(np.angle(np.exp(1j * (a[:, None] - a[None])))) / 2
+        mean = np.degrees(diff.mean(1))
+        i = ok.index(ref)
+        good = [j for j, f in enumerate(ok) if f.score >= 0.85 * ref.score]
+        j = min(good, key=lambda j: mean[j])
+        if mean[i] - mean[j] < 1:
+            return ref
+        for f, st in zip(frames, before):
+            f.status = st
+        self._align(frames, ok[j])
+        return ok[j]
 
     def _align(self, frames, ref):
         for f in frames:
@@ -390,20 +415,23 @@ class Pipeline:
         else:
             base = ref if ref in frames else min(frames, key=lambda f: f.fwhm / max(f.count, 1) ** 0.5)
         order = [base] + [f for f in frames if f is not base]
-        dtype = np.float16 if s.compact else np.float32
-        need = N * H * W * (C * dtype().nbytes + (1 if s.drizzle else 0))
+        dtype, size = self._plan(N, C, H, W)
         rx = np.ascontiguousarray(ref.stars.x[:800])
         ry = np.ascontiguousarray(ref.stars.y[:800])
         rad = max(2.5, 1.3 * max(f.fwhm for f in frames))
         # Grille de normalisation locale : ~8 cellules sur le grand côté
         box = max(96, max(H, W) // 8)
-        with self._cache(need) as tmp:
-            planes, rejs = [], [] if s.drizzle else None
+        kap = (s.kappa_low, s.kappa_high) if s.kappa_low > 0 and s.kappa_high > 0 else None
+        acc, wsum = np.zeros((C, H, W)), np.zeros((C, H, W))
+        rej, cov = np.zeros((H, W)), np.zeros((H, W))
+        with self._cache(min(size, N) * C * H * W * dtype().nbytes + (N * H * W if s.drizzle else 0)) as tmp:
+            planes, rejs, start = [], [] if s.drizzle else None, 0
             flux0 = bg0 = None
             todo = [f for f in order if f.path not in ram]
             feed = _prefetch(self._load_rgb, todo)
+            span = 0.8 if s.drizzle else 1.0
             for i, f in enumerate(order):
-                self.progress(0.6 * i / N, f"{tag}Alignement {i + 1}/{N}")
+                self.progress(span * 0.75 * i / N + span * 0.25 * start / N, f"{tag}Alignement {i + 1}/{N}")
                 if f.path in ram:
                     rgb = ram.pop(f.path)
                 else:
@@ -416,22 +444,32 @@ class Pipeline:
                 if i == 0:
                     flux0, bg0 = flux, mesh
                 self._normalize(f, flux, flux0, mesh, bg0, w)
-                planes.append(DiskStack(Path(tmp) / f"{i}.raw", dtype, w.shape))
-                planes[i].write(w)
+                self._weight(f)
+                planes.append(DiskStack(Path(tmp) / f"{len(planes)}.raw", dtype, w.shape))
+                planes[-1].write(w)
                 if rejs is not None:
                     rejs.append(DiskStack(Path(tmp) / f"r{i}.raw", np.uint8, (1, H, W), zero=True).plane())
-            self._weights(order, base)
-            kap = (s.kappa_low, s.kappa_high) if s.kappa_low > 0 and s.kappa_high > 0 else None
-            out, rej, cov = np.empty((C, H, W), np.float32), np.zeros((H, W)), None
-            for c in range(C):
-                wt = np.array([f.weight[c] for f in order])
-                out[c], lo, hi, cv, used = integrate(
-                    [p.plane(c) for p in planes], wt, s.rejection, kap, s.combine == "median", rejs,
-                    lambda f, c=c: self.progress(0.6 + (0.2 if s.drizzle else 0.4) * (c + f) / C, f"{tag}Intégration"))
-                rej += (lo + hi) / C
-                # Couverture géométrique, hors rejets ponctuels
-                cv = cv / wt.sum() + lo + hi
-                cov = cv if cov is None else np.minimum(cov, cv)
+                if i + 1 < N and (len(planes) < size or N - i - 1 < 3):
+                    continue
+                # Lot complet : rejet et moyenne, cumulés avec les lots précédents
+                for c in range(C):
+                    wt = np.array([g.weight[c] for g in order[start:i + 1]])
+                    img, lo, hi, cv, used = integrate(
+                        [p.plane(c) for p in planes], wt, s.rejection, kap, s.combine == "median", None if rejs is None else rejs[start:],
+                        lambda q, c=c: self.progress(span * (0.75 * (i + 1) + 0.25 * (start + len(planes) * (c + q) / C)) / N, f"{tag}Intégration"))
+                    ok = np.isfinite(img) & (cv > 0)
+                    acc[c][ok] += img[ok] * cv[ok].astype(float)
+                    wsum[c] += cv
+                    # Couverture géométrique : les rejets ponctuels n'y comptent pas
+                    rej += (lo + hi) * len(planes) / (C * N)
+                    cov += (cv / wt.sum() + lo + hi) * len(planes) / (C * N)
+                planes, start = [], i + 1
+            hole = wsum <= 0
+            out = np.where(hole, np.nan, acc / np.where(hole, 1, wsum)).astype(np.float32)
+            del acc, wsum, hole
+            m = np.max([f.weight for f in order], 0)
+            for f in order:
+                f.weight = (np.array(f.weight) / m).tolist()
             hist = [f"Empilement de {N} brutes, rejet {used}, normalisation {s.normalization}, ponderation {s.weighting}"]
             if s.drizzle:
                 out = self._drizzle(out, order, rejs, tag)
@@ -476,18 +514,36 @@ class Pipeline:
             w[c] = w[c] * np.float32(g) + (K.upsample_mesh(d, H, W) if d.any() else 0)
         f.offset = np.stack(off).astype(np.float32)
 
-    def _weights(self, frames, base):
-        for f in frames:
-            w = np.ones(len(f.gain))
-            if self.s.weighting != "none":
-                sig = np.maximum(np.array(f.noise) * f.gain, 1e-9)
-                w = 1 / sig ** 2
-                if self.s.weighting == "psf":
-                    w = w / f.fwhm ** 2      # SNR d'une source ponctuelle limitée par le fond
-            f.weight = w
-        m = np.max([f.weight for f in frames], 0)
-        for f in frames:
-            f.weight = (f.weight / m).tolist()
+    def _weight(self, f):
+        w = np.ones(len(f.gain))
+        if self.s.weighting != "none":
+            w = 1 / np.maximum(np.array(f.noise) * f.gain, 1e-9) ** 2
+            if self.s.weighting == "psf":
+                w = w / f.fwhm ** 2          # SNR d'une source ponctuelle limitée par le fond
+        f.weight = w.tolist()
+
+    def _plan(self, N, C, H, W):
+        """(type de stockage, brutes par lot) selon la place libre.
+
+        Des centaines de poses courtes pèsent vite 100 Go : au-delà de 20 Go on
+        stocke en 16 bits flottants (pas très inférieur au bruit d'une brute), et
+        si cela ne tient toujours pas on empile par lots.
+        """
+        base = Path(self.s.cache_dir or tempfile.gettempdir())
+        base.mkdir(parents=True, exist_ok=True)
+        room = shutil.disk_usage(base).free * 0.8 - (N * H * W if self.s.drizzle else 0)
+        one = C * H * W * 4
+        dtype = np.float32
+        if self.s.compact or N * one > min(20e9, room):
+            dtype, one = np.float16, one // 2
+        size = N if N * one <= room else int(room // one)
+        if size < min(N, 15):
+            raise PipelineError(f"Espace disque insuffisant dans {base} : il faut au moins {min(N, 15) * one / 0.8e9:.0f} Go libres. "
+                                "Choisissez un autre dossier temporaire dans les réglages avancés.")
+        if size < N:
+            size = int(np.ceil(N / np.ceil(N / size)))
+            self.log(f"Empilement par lots de {size} brutes, faute de place sur le disque.")
+        return dtype, size
 
     def _drizzle(self, stack, frames, rejs, tag):
         s, scale = self.s, float(self.s.drizzle)
@@ -544,12 +600,27 @@ def write_report(results: list[Result], path) -> None:
         w.writerows(rows)
 
 
-def classify(paths, log=print) -> dict[str, list[str]]:
+def classify(paths, log=print, progress=None) -> dict[str, list[str]]:
     """Range des fichiers par type ; sans indication, une image est une brute."""
     out = {k: [] for k in ("light", "dark", "flat", "bias", "darkflat")}
-    for p in paths:
+    paths = [Path(p) for p in paths]
+    # Les télescopes connectés rangent des JPEG et leur propre empilement à côté des brutes
+    raws = any(p.suffix.lower() not in io.PIC_EXT for p in paths)
+    skipped = 0
+    for i, p in enumerate(paths):
+        if progress:
+            progress(i / len(paths), "Tri des fichiers…")
         try:
-            out[io.peek(p).get("type") or "light"].append(str(p))
+            if raws and p.suffix.lower() in io.PIC_EXT:
+                skipped += 1
+                continue
+            m = io.peek(p)
+            if m.get("stacked", 0) > 1 or p.name.lower().startswith("stacked"):
+                skipped += 1
+                continue
+            out[m.get("type") or "light"].append(str(p))
         except io.ImageError as e:
             log(f"✗ {e}")
+    if skipped:
+        log(f"{skipped} fichiers ignorés : aperçus JPEG et images déjà empilées.")
     return out

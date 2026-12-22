@@ -1,9 +1,9 @@
-# Fabrique l'application autonome Windows / macOS (onglet Actions → AstroStack → Run workflow).
+# Fabrique l'application autonome Windows (onglet Actions → AstroStack → Run workflow).
 name: AstroStack
 on:
   workflow_dispatch:
   push:
-    paths: [".github/workflows/astrostack.yml", "packaging/**"]
+    paths: [".github/workflows/astrostack.yml", "packaging/**", "astrostack/**"]
 permissions:
   contents: read
 jobs:
@@ -13,7 +13,6 @@ jobs:
       matrix:
         include:
           - { os: windows-latest, name: AstroStack-Windows, exe: dist/AstroStack/AstroStack.exe }
-          - { os: macos-latest, name: AstroStack-macOS, exe: dist/AstroStack.app/Contents/MacOS/AstroStack }
     runs-on: ${{ matrix.os }}
     timeout-minutes: 40
     defaults:
@@ -40,9 +39,7 @@ jobs:
           pip install pytest pytest-xdist
           QT_QPA_PLATFORM=offscreen NUMBA_NUM_THREADS=2 python -m pytest -q -n auto astrostack/tests
       - name: Archive
-        run: |
-          if [ "$RUNNER_OS" = macOS ]; then ditto -c -k --keepParent dist/AstroStack.app "${{ matrix.name }}.zip"
-          else (cd dist && 7z a -bso0 "../${{ matrix.name }}.zip" AstroStack); fi
+        run: cd dist && 7z a -bso0 "../${{ matrix.name }}.zip" AstroStack
       - uses: actions/upload-artifact@v4
         with:
           name: ${{ matrix.name }}

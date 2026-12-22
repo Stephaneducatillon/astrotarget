@@ -117,3 +117,50 @@ def test_errors_and_cancel(tmp_path):
     assert not list((tmp_path / "c").iterdir())
     c = classify(io.scan(tmp_path / "s"))
     assert [len(c[k]) for k in ("light", "dark", "flat", "bias")] == [3, 2, 2, 2]
+
+
+def test_batches_match_single_pass(tmp_path, monkeypatch):
+    sky = synth.Sky()
+    files, _, _ = synth.session(tmp_path / "s", sky, n=36, ncal=2)
+    from astrostack import pipeline
+    kw = dict(reference=files["lights"][0])
+    a, = Pipeline(Settings(**kw)).run(files["lights"], files["bias"], files["darks"], files["flats"])
+    from collections import namedtuple
+    du = namedtuple("du", "free")
+    # Place pour 18 brutes compactes environ
+    monkeypatch.setattr(pipeline.shutil, "disk_usage", lambda p: du(int(18.5 * 3 * 400 * 600 * 2 / 0.8)))
+    log = []
+    b, = Pipeline(Settings(**kw), log.append).run(files["lights"], files["bias"], files["darks"], files["flats"])
+    assert any("lots de 18" in m for m in log)
+    assert b.image.meta["stacked"] == a.image.meta["stacked"] == sum(f.status == "ok" for f in a.frames)
+    d = (a.image.data - b.image.data)[:, 40:-40, 40:-40]
+    assert np.std(d) < 0.5 * S.noise(a.image.data[0])
+    assert np.allclose(a.coverage, b.coverage, atol=0.05)
+    monkeypatch.setattr(pipeline.shutil, "disk_usage", lambda p: du(10 ** 6))
+    with pytest.raises(PipelineError, match="disque"):
+        Pipeline(Settings(**kw)).run(files["lights"])
+
+
+def test_seestar_folder(tmp_path):
+    """Brutes, JPEG et empilement de l'appareil mélangés ; rotation de champ alt-azimutale."""
+    sky = synth.Sky()
+    cam = synth.Camera(sky)
+    cam.dark[:] = 0
+    cam.flat[:] = 1
+    d = tmp_path / "M 42_sub"
+    d.mkdir()
+    for i in range(12):
+        p = synth.write(d / f"Light_M 42_10.0s_IRCUT_2026010{i % 9}-{i:06}.fit", cam.light(angle=3.0 * i, dx=i, dy=-i), "Light", 10.0, INSTRUME="Seestar S30 Pro")
+        io.save(synth.image(np.zeros((3, 8, 8))), p.replace(".fit", "_thn.jpg"))
+    synth.write(d / "Stacked_12_M 42_10.0s.fit", np.zeros((3, 400, 600), np.uint16), "Light", 10.0, cfa=False)
+    log = []
+    c = classify(io.scan(d), log.append)
+    assert [len(v) for v in c.values()] == [12, 0, 0, 0, 0] and "13 fichiers" in log[0]
+    assert io.peek(c["light"][0])["seestar"]
+    r, = Pipeline(Settings()).run(c["light"])
+    assert r.image.meta["stacked"] == 12
+    ref = next(f for f in r.frames if f.transform.rms == 0)
+    assert 9 <= float(max(f.transform.rotation for f in r.frames) - ref.transform.rotation) <= 24    # au milieu des 33°
+    x0, y0, x1, y1 = r.image.meta["autocrop"]
+    assert (x1 - x0) * (y1 - y0) > 0.4 * 400 * 600
+    assert np.isfinite(r.image.data[:, y0:y1, x0:x1]).mean() > 0.999

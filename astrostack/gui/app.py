@@ -126,6 +126,7 @@ class MainWindow(QMainWindow):
         self.docs: list[Document] = []
         self.cur: Document | None = None
         self.results = []
+        self.smart = False                    # brutes d'un Seestar
         self.prefs = QSettings("AstroStack", "AstroStack")
         self.worker = Worker(self)
 
@@ -259,7 +260,9 @@ class MainWindow(QMainWindow):
         n = {k: len(self.files.files(k)) for k in self.files.lists}
         t = f"{n['light']} brutes, {n['dark']} darks, {n['flat']} flats, {n['bias']} bias."
         miss = [w for k, w in (("dark", "darks : pixels chauds et signal thermique mal corrigés"), ("flat", "flats : vignettage et poussières resteront visibles")) if not n[k]]
-        if n["light"] and miss:
+        if n["light"] and self.smart and not n["dark"] and not n["flat"]:
+            t += "\nSeestar reconnu : l'appareil ne fournit que des brutes, rien d'autre à ajouter."
+        elif n["light"] and miss:
             t += "\nSans " + " ; sans ".join(miss) + "."
         self.stack.summary.setText(t)
         self.stack.go.setEnabled(n["light"] >= 2 and not self.worker.running)
@@ -367,17 +370,19 @@ class MainWindow(QMainWindow):
             fs = []
             for p in map(Path, paths):
                 fs += io.scan(p) if p.is_dir() else [p] if p.suffix.lower() in io.ALL_EXT else []
-            out = {}
-            for i, f in enumerate(fs):
-                progress(i / len(fs), "Tri des fichiers…")
-                for k, v in classify([f], log).items():
-                    out.setdefault(k, []).extend(v)
-            return out
+            out = classify(fs, log, progress)
+            smart = False
+            if out["light"]:
+                m = io.peek(out["light"][0])
+                smart = bool(m.get("seestar"))
+            return out, smart
 
-        def done(groups):
+        def done(res):
+            groups, smart = res
             if not any(groups.values()):
                 self._error("Aucune image reconnue dans cette sélection.", "")
                 return
+            self.smart = smart
             self.files.add(groups)
             self.go(0)
         self.worker.start(job, done)
