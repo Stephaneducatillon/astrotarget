@@ -14,7 +14,7 @@ import numba
 import numpy as np
 
 from . import io, kernels as K, stars as S
-from .integrate import available_memory, integrate
+from .integrate import DiskStack, available_memory, integrate
 from .register import RegistrationError, Transform, identity, register
 
 
@@ -148,17 +148,17 @@ class Pipeline:
         C, H, W = first.shape
         N = len(paths)
         with self._cache(N * C * H * W * 4) as d:
-            mm = np.lib.format.open_memmap(Path(d) / "m.npy", "w+", np.float32, (N, C, H, W))
+            mm = []
             for i, (p, fut) in enumerate(_prefetch(load, paths)):
                 im = fut.result()
                 if im.shape != first.shape:
                     raise PipelineError(f"{Path(p).name} : dimensions {im.shape} différentes des autres images « {kind} » {first.shape}")
-                mm[i] = prep(im) if prep else im.data
+                mm.append(DiskStack(Path(d) / f"{i}.raw", np.float32, im.shape))
+                mm[i].write(prep(im) if prep else im.data)
                 self.progress(0.7 * i / N, f"Maître {kind} : lecture {i + 1}/{N}")
-            out = np.stack([integrate([mm[i, c] for i in range(N)], np.ones(N), "winsorized" if N >= 4 else "none",
+            out = np.stack([integrate([m.plane(c) for m in mm], np.ones(N), "winsorized" if N >= 4 else "none",
                                       median=N == 3, progress=lambda f: self.progress(0.7 + 0.3 * f, f"Maître {kind}"))[0]
                             for c in range(C)])
-            del mm
         self.log(f"Maître {kind} : {N} images combinées")
         return out, first.meta
 
@@ -416,29 +416,26 @@ class Pipeline:
                 if i == 0:
                     flux0, bg0 = flux, mesh
                 self._normalize(f, flux, flux0, mesh, bg0, w)
-                a = np.lib.format.open_memmap(Path(tmp) / f"{i}.npy", "w+", dtype, w.shape)
-                a[:] = w
-                planes.append(a)
+                planes.append(DiskStack(Path(tmp) / f"{i}.raw", dtype, w.shape))
+                planes[i].write(w)
                 if rejs is not None:
-                    rejs.append(np.lib.format.open_memmap(Path(tmp) / f"r{i}.npy", "w+", np.uint8, (H, W)))
+                    rejs.append(DiskStack(Path(tmp) / f"r{i}.raw", np.uint8, (1, H, W), zero=True).plane())
             self._weights(order, base)
             kap = (s.kappa_low, s.kappa_high) if s.kappa_low > 0 and s.kappa_high > 0 else None
             out, rej, cov = np.empty((C, H, W), np.float32), np.zeros((H, W)), None
             for c in range(C):
                 wt = np.array([f.weight[c] for f in order])
                 out[c], lo, hi, cv, used = integrate(
-                    [a[c] for a in planes], wt, s.rejection, kap, s.combine == "median", rejs,
+                    [p.plane(c) for p in planes], wt, s.rejection, kap, s.combine == "median", rejs,
                     lambda f, c=c: self.progress(0.6 + (0.2 if s.drizzle else 0.4) * (c + f) / C, f"{tag}Intégration"))
                 rej += (lo + hi) / C
                 # Couverture géométrique, hors rejets ponctuels
                 cv = cv / wt.sum() + lo + hi
                 cov = cv if cov is None else np.minimum(cov, cv)
-            planes.clear()
             hist = [f"Empilement de {N} brutes, rejet {used}, normalisation {s.normalization}, ponderation {s.weighting}"]
             if s.drizzle:
                 out = self._drizzle(out, order, rejs, tag)
                 hist.append(f"Drizzle x{s.drizzle:g}, pixfrac {s.pixfrac:g}")
-                rejs.clear()
         exps = [f.meta.get("exposure") or 0 for f in order]
         meta = {k: v for k, v in base.meta.items() if k not in ("cfa", "path", "black", "type")}
         meta.update(linear=True, stacked=N, total_exposure=float(sum(exps)), history=hist, filter=filt)
@@ -506,7 +503,7 @@ class Pipeline:
             t = f.transform
             K.drizzle_add(acc, wgt, mosaic, io.cfa_array(cfa) if cfa else np.full((2, 2), -1), t.to_ref, t.norm_src,
                           t.to_src, t.norm_ref, scale, float(s.pixfrac), np.array(f.gain, float), f.offset,
-                          np.array(f.weight, float), np.asarray(rejs[i]), bands)
+                          np.array(f.weight, float), rejs[i][:], bands)
         # Pixels jamais atteints : repris de l'empilement classique
         hole = wgt <= 0
         out = np.where(hole, 0, acc / np.where(hole, 1, wgt)).astype(np.float32)

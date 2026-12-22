@@ -105,10 +105,15 @@ def test_errors_and_cancel(tmp_path):
         Pipeline().run(files["lights"], darks=[tmp_path / "d.fits"])
 
     def stop(f, m):
-        if f > 0.5:
+        if f > at:
             raise Cancelled
-    with pytest.raises(Cancelled):
-        Pipeline(Settings(cache_dir=str(tmp_path / "c")), progress=stop).run(files["lights"])
+    s = Settings(cache_dir=str(tmp_path / "c"), drizzle=1.0, compact=True)
+    for at in (0.03, 0.5, 0.8, 0.95):
+        with pytest.raises(Cancelled):
+            Pipeline(s, progress=stop).run(files["lights"], files["bias"])
+        assert not list((tmp_path / "c").iterdir())
+    at = 2
+    Pipeline(s, progress=stop).run(files["lights"], files["bias"])
     assert not list((tmp_path / "c").iterdir())
     c = classify(io.scan(tmp_path / "s"))
     assert [len(c[k]) for k in ("light", "dark", "flat", "bias")] == [3, 2, 2, 2]

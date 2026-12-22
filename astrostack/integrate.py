@@ -11,6 +11,47 @@ METHODS = {"auto": "Automatique", "winsorized": "Sigma winsorisé", "sigma": "Si
 DEFAULT_KAPPA = {"winsorized": (4.0, 3.0), "sigma": (4.0, 3.0), "linearfit": (5.0, 4.0), "percentile": (0.2, 0.1)}
 
 
+class DiskStack:
+    """Tableau (C, H, W) sur disque, lu et écrit par bandes de lignes.
+
+    Des lectures ordinaires plutôt qu'un memmap : Windows refuse d'effacer un
+    fichier encore projeté en mémoire, et les temporaires pèsent des dizaines de Go.
+    """
+
+    def __init__(self, path, dtype, shape, zero=False):
+        self.path, self.dtype, self.shape = path, np.dtype(dtype), tuple(shape)
+        with open(path, "wb") as f:
+            if zero:
+                f.truncate(int(np.prod(self.shape)) * self.dtype.itemsize)
+
+    def write(self, data):
+        np.ascontiguousarray(data, self.dtype).tofile(self.path)
+
+    def plane(self, c=0):
+        return DiskPlane(self, c)
+
+
+class DiskPlane:
+    def __init__(self, stack, c):
+        self.s, self.c, self.shape = stack, c, stack.shape[1:]
+
+    def _span(self, rows):
+        H, W = self.shape
+        y0, y1, _ = rows.indices(H)
+        return y0, y1, (self.c * H + y0) * W * self.s.dtype.itemsize
+
+    def __getitem__(self, rows):
+        y0, y1, off = self._span(rows)
+        W = self.shape[1]
+        return np.fromfile(self.s.path, self.s.dtype, (y1 - y0) * W, offset=off).reshape(y1 - y0, W)
+
+    def __setitem__(self, rows, data):
+        _, _, off = self._span(rows)
+        with open(self.s.path, "r+b") as f:
+            f.seek(off)
+            f.write(np.ascontiguousarray(data, self.s.dtype).tobytes())
+
+
 def auto_method(n: int) -> str:
     return "none" if n < 3 else "winsorized" if n < 20 else "esd"
 
@@ -32,9 +73,9 @@ def esd_table(n: int, alpha: float = 0.05) -> np.ndarray:
 
 
 def integrate(planes, weights, method="auto", kappa=None, median=False, reject=None, progress=None):
-    """Combine une liste de plans 2D (tableaux ou memmaps float).
+    """Combine une liste de plans 2D (tableaux ou DiskPlane).
 
-    reject : liste facultative de tableaux uint8 (H, W) où marquer les rejets.
+    reject : liste facultative de plans uint8 (H, W) où marquer les rejets.
     Retourne image, fraction rejetée basse, haute, couverture (somme des poids).
     """
     N = len(planes)

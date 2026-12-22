@@ -37,8 +37,8 @@ jobs:
           grep -q "AUTOTEST OK" autotest.log && exit $code
       - name: Tests du moteur et de l'interface
         run: |
-          pip install pytest
-          QT_QPA_PLATFORM=offscreen python -m pytest -q astrostack/tests
+          pip install pytest pytest-xdist
+          QT_QPA_PLATFORM=offscreen NUMBA_NUM_THREADS=2 python -m pytest -q -n auto astrostack/tests
       - name: Archive
         run: |
           if [ "$RUNNER_OS" = macOS ]; then ditto -c -k --keepParent dist/AstroStack.app "${{ matrix.name }}.zip"
