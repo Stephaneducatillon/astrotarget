@@ -1,0 +1,137 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Planétarium AstroTarget</title>
+<meta name="claude:search" content="Planétarium interactif en français : le ciel nocturne vu d'un lieu choisi, avec étoiles, constellations, planètes, Lune, Voie lactée et objets Messier. On se déplace à la souris ou au doigt, ou en pointant son téléphone vers le ciel. Carte du ciel plein écran, dans l'esprit de Stellarium ou SkyView.">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#071318">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Alegreya+Sans:wght@400;500;700&family=Alegreya:ital,wght@0,600;1,500&display=swap">
+<style>
+:root{color-scheme:dark;--nuit:#071318;--panneau:#0d2027;--trait:#ffffff24;--encre:#e9f0ee;--doux:#a3b8b8;--accent:#ff8a73;--b:max(10px,env(safe-area-inset-bottom))}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;height:100%;overflow:hidden;background:linear-gradient(#050d13,#14303a);color:var(--encre);font:17px/1.4 "Alegreya Sans",system-ui,sans-serif;overscroll-behavior:none;font-variant-numeric:lining-nums tabular-nums}
+canvas{position:fixed;inset:0;width:100%;height:100%;display:block}
+#ciel{touch-action:none;cursor:grab;outline:0;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+#ciel.prise{cursor:grabbing}
+#ciel:focus-visible{outline:2px solid var(--accent);outline-offset:-3px}
+#rouge{position:fixed;inset:0;background:#f20;mix-blend-mode:multiply;pointer-events:none;z-index:9}
+[hidden]{display:none!important}
+h1,h2{font-family:Alegreya,Georgia,serif;font-weight:600;line-height:1.1;margin:0}
+h2{font-size:23px}
+p{margin:0}
+button,input{font:inherit;color:inherit}
+button{min-height:44px;border:1px solid var(--trait);background:#ffffff12;border-radius:10px;padding:0 14px;cursor:pointer;white-space:nowrap}
+button:hover{background:#ffffff22}
+button[aria-pressed=true]{background:var(--encre);color:var(--nuit);border-color:var(--encre)}
+button.fort{background:var(--accent);border-color:var(--accent);color:#25100b;font-weight:700}
+:is(button,input):focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+input:not([type=checkbox]){width:100%;min-height:44px;font-size:16px;background:#ffffff12;border:1px solid var(--trait);border-radius:10px;padding:0 12px}
+input[type=checkbox]{width:20px;height:20px;accent-color:var(--accent);flex:none}
+.doux{color:var(--doux);font-size:15px}
+.boite{position:fixed;z-index:3;background:var(--panneau);border:1px solid var(--trait);border-radius:14px}
+#haut{position:fixed;z-index:2;top:max(10px,env(safe-area-inset-top));left:max(10px,env(safe-area-inset-left));right:max(10px,env(safe-area-inset-right));display:flex;gap:8px;justify-content:space-between;pointer-events:none}
+#haut>*{pointer-events:auto}
+#haut button{background:var(--panneau)}
+#haut button[aria-expanded=true]{border-color:var(--accent)}
+#lieu{overflow:hidden;text-overflow:ellipsis;flex:0 1 auto}
+.outils{display:flex;gap:8px;flex:none}
+#temps{bottom:var(--b);left:50%;translate:-50%;padding:8px;display:flex;gap:6px;align-items:center;max-width:calc(100vw - 20px)}
+#temps input{width:215px}
+#suivre{position:fixed;z-index:2;right:12px;bottom:calc(var(--b) + 124px);min-height:50px;padding:0 18px;border-radius:25px}
+#suivre[aria-pressed=false]{background:var(--accent);border-color:var(--accent);color:#25100b;font-weight:700}
+.panneau{top:calc(max(10px,env(safe-area-inset-top)) + 54px);right:10px;width:min(350px,calc(100vw - 20px));max-height:calc(100dvh - 210px);overflow:auto;padding:16px;z-index:4;display:grid;gap:12px}
+#p-lieu{right:auto;left:10px}
+.liste{display:grid;max-height:250px;overflow:auto}
+.liste button{border:0;background:none;text-align:left;border-radius:8px;display:flex;justify-content:space-between;gap:12px;align-items:center;padding:0 8px}
+.liste button:hover{background:#ffffff1a}
+.liste span{color:var(--doux);font-size:15px}
+.duo{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.duo label{display:grid;gap:4px;font-size:15px;color:var(--doux)}
+.duo input{color:var(--encre)}
+#p-calques label{display:flex;gap:12px;align-items:center;min-height:40px;cursor:pointer}
+#fiche{left:10px;bottom:calc(var(--b) + 78px);width:min(330px,calc(100vw - 20px));padding:14px 16px;display:grid;gap:8px}
+#fiche header{display:flex;justify-content:space-between;align-items:start;gap:8px}
+#fiche header button{margin:-6px -8px 0 0;width:44px;padding:0;border:0;background:none;font-size:24px}
+dl{margin:0;display:grid;grid-template-columns:auto 1fr;gap:2px 14px;}
+dt{color:var(--doux)}dd{margin:0}
+#avis{z-index:5;top:calc(max(10px,env(safe-area-inset-top)) + 58px);left:50%;translate:-50%;width:max-content;max-width:calc(100vw - 32px);padding:10px 16px;text-align:center}
+#accueil{z-index:4;left:50%;bottom:max(24px,env(safe-area-inset-bottom));translate:-50%;width:min(430px,calc(100vw - 24px));padding:22px;display:grid;gap:14px}
+#accueil h1{font-size:34px}
+body:has(#accueil:not([hidden])) :is(#temps,#suivre,#haut){display:none}
+body:has(.panneau:not([hidden])) #fiche{display:none}
+.rang{display:flex;flex-wrap:wrap;gap:8px}.rang button{flex:1 1 auto}
+@media(max-width:640px){
+ #temps{flex-wrap:wrap;width:calc(100vw - 20px)}
+ #temps input{width:100%;order:-1}
+ #temps button{flex:1 1 auto;padding:0 8px}
+ #fiche{bottom:calc(var(--b) + 184px)}
+ .panneau{max-height:calc(100dvh - 200px)}
+}
+@media(max-height:480px){#temps{flex-wrap:nowrap;width:auto}#temps input{width:200px;order:0}#suivre{bottom:calc(var(--b) + 70px)}#fiche{bottom:calc(var(--b) + 70px)}.panneau{max-height:calc(100dvh - 76px)}#fiche{max-height:calc(100dvh - 140px);overflow:auto}}
+</style>
+</head>
+<body>
+<canvas id="fond" aria-hidden="true"></canvas>
+<canvas id="ciel" tabindex="0" role="img" aria-label="Carte du ciel. Flèches pour se déplacer, plus et moins pour zoomer."></canvas>
+
+<div id="haut">
+  <button id="lieu" aria-expanded="false" data-panneau="p-lieu">Paris</button>
+  <div class="outils">
+    <button aria-expanded="false" data-panneau="p-recherche">Chercher</button>
+    <button aria-expanded="false" data-panneau="p-calques">Affichage</button>
+  </div>
+</div>
+
+<section id="p-lieu" class="boite panneau" hidden aria-label="Lieu d'observation">
+  <h2>Lieu d'observation</h2>
+  <button id="gps" class="fort">Utiliser ma position</button>
+  <input id="ville" type="search" placeholder="Chercher une ville" aria-label="Chercher une ville" autocomplete="off">
+  <div id="villes" class="liste"></div>
+  <form id="coord" class="duo">
+    <label>Latitude (nord +)<input id="lat" inputmode="text" autocomplete="off"></label>
+    <label>Longitude (est +)<input id="lon" inputmode="text" autocomplete="off"></label>
+    <button style="grid-column:1/-1">Appliquer ces coordonnées</button>
+  </form>
+</section>
+
+<section id="p-recherche" class="boite panneau" hidden aria-label="Recherche">
+  <input id="q" type="search" placeholder="Saturne, Orion, Véga, M31…" aria-label="Chercher un astre" autocomplete="off">
+  <div id="resultats" class="liste" style="max-height:340px"></div>
+</section>
+
+<section id="p-calques" class="boite panneau" hidden aria-label="Affichage"><h2>Affichage</h2><div id="calques"></div></section>
+
+<section id="fiche" class="boite" hidden aria-live="polite">
+  <header><div><h2 id="f-nom"></h2><p id="f-type" class="doux"></p></div><button id="f-fermer" aria-label="Fermer la fiche">×</button></header>
+  <dl id="f-infos"></dl>
+  <button id="f-centrer">Centrer</button>
+</section>
+
+<button id="suivre" aria-pressed="false" hidden>Suivre le téléphone</button>
+
+<div id="temps" class="boite">
+  <button data-h="-1" aria-label="Reculer d'une heure">−1 h</button>
+  <input id="date" type="datetime-local" aria-label="Date et heure">
+  <button data-h="1" aria-label="Avancer d'une heure">+1 h</button>
+  <button id="defiler" aria-pressed="false">Défiler</button>
+  <button id="soir">Ce soir</button>
+  <button id="direct" aria-pressed="true">En direct</button>
+</div>
+
+<div id="avis" class="boite" role="status" hidden></div>
+
+<section id="accueil" class="boite" hidden>
+  <h1>Le ciel au-dessus de vous</h1>
+  <p id="a-texte">Partagez votre position pour voir le ciel exact de l'endroit où vous êtes. Faites ensuite glisser la souris pour regarder autour de vous, et la molette pour zoomer.</p>
+  <button id="a-go" class="fort">Utiliser ma position</button>
+  <div class="rang"><button id="a-ville">Choisir une ville</button><button id="a-paris">Continuer avec Paris</button></div>
+  <p class="doux">Votre position reste sur cet appareil.</p>
+</section>
+<div id="rouge" hidden></div>
+
+<script src="data.js"></script>
+<script src="astro.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
