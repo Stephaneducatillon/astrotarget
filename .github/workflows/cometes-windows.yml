@@ -1,0 +1,42 @@
+name: Application comètes (Windows)
+on:
+  push:
+    paths: ["cometes/**", "comete_app.py", "Lancer_Cometes.bat", "tests/test_cometes.py", ".github/workflows/cometes-windows.yml"]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  windows:
+    runs-on: windows-latest
+    timeout-minutes: 20
+    env:
+      PYTHONUTF8: "1"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: cometes/requirements.txt
+      - run: pip install -r cometes/requirements.txt pytest pyinstaller
+      - run: python -m pytest -q tests/test_cometes.py
+      - run: pyinstaller --noconfirm --windowed --onefile --name DiagrammeCometes --hidden-import matplotlib.backends.backend_pdf --hidden-import matplotlib.backends.backend_svg comete_app.py
+      - name: Essai du .exe avec les données réelles
+        shell: pwsh
+        run: |
+          $p = Start-Process dist\DiagrammeCometes.exe -PassThru -Wait -ArgumentList '--comete 19P --site Prisches --du 2028-12-01 --au 2029-04-01 --image dist\exemple_19P.png --csv dist\exemple_19P.csv'
+          if ($p.ExitCode -ne 0 -or -not (Test-Path dist\exemple_19P.png)) { exit 1 }
+      - name: Essai de la fenêtre
+        shell: pwsh
+        run: |
+          $p = Start-Process dist\DiagrammeCometes.exe -PassThru
+          Start-Sleep 25
+          $w = Get-Process DiagrammeCometes | Where-Object MainWindowTitle
+          $w | Format-Table Id, MainWindowTitle
+          $ok = $w.MainWindowTitle -like "Diagramme*"
+          Get-Process DiagrammeCometes | Stop-Process
+          if (-not $ok) { exit 1 }
+      - uses: actions/upload-artifact@v4
+        with:
+          name: DiagrammeCometes-Windows
+          path: dist/
