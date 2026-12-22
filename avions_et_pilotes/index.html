@@ -1,0 +1,764 @@
+<!DOCTYPE html>
+<html lang="fr"><head><meta charset="utf-8">
+<title>Avions et pilotes</title>
+<meta name="claude:search" content="Moteur de recherche dans le sommaire des 120 numéros du magazine Avions et pilotes (1989-1992). On tape un avion, un pilote ou un sujet et la page donne le numéro qui en parle, avec filtres par rubrique et année, séries et sommaire complet. En-tête bleu ciel avec cocarde, grands numéros rouges. Index, catalogue, table des matières de revue.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600&family=Saira+Condensed:wght@700;800&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#0d1822);--ink:light-dark(#12202c,#eaf1f6);--soft:light-dark(#51616e,#a5b6c3);--line:light-dark(#d3dce3,#2b3d4c);--red:light-dark(#c8102e,#ff6b78);--sky:light-dark(#1a68a8,#124a7a);--mark:light-dark(#ffe06b,#6b5600);--cell:light-dark(#e6f0f8,#182b3b)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Barlow,"Segoe UI",system-ui,sans-serif;overflow-x:clip}
+header,main{padding-inline:max(16px,calc((100vw - 1080px)/2))}
+header{position:relative;overflow:hidden;background:var(--sky);color:#fff;padding-block:clamp(24px,5vw,52px)}
+header::after{content:"";position:absolute;right:-70px;top:50%;width:min(52vw,440px);aspect-ratio:1;translate:0 -50%;border-radius:50%;background:radial-gradient(closest-side,#12357c 33%,#fff 33.4% 64%,#c8102e 64.4% 94%,#f5c800 94.4%)}
+header>*{position:relative;z-index:1}
+h1,h2,.num,.wall button{font-family:"Saira Condensed","Arial Narrow",sans-serif;line-height:1.05}
+h1{font-size:clamp(36px,6vw,52px);font-weight:800;margin:0}
+header p{margin:6px 0 20px;max-width:55vw}
+form{background:var(--bg);color:var(--ink);border-radius:10px;padding:12px;max-width:760px;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;box-shadow:0 6px 0 #0003}
+.q{grid-column:1/-1;display:flex;gap:8px}
+input,select,button{font:inherit;color:inherit;min-height:44px;border:1px solid var(--line);border-radius:6px;background:var(--bg);padding:0 12px}
+input{flex:1;font-size:19px;border:2px solid var(--sky);min-height:52px}
+input::-webkit-search-cancel-button{display:none}
+select{width:100%}button{cursor:pointer;font-weight:600}
+:focus-visible{outline:3px solid #f5c800;outline-offset:2px}
+label span{display:block;font-size:14px;color:var(--soft)}
+main{padding-block:24px 64px}
+h2{font-size:30px;margin:28px 0 10px}#info{font-weight:600;margin:0 0 8px}
+.wall{display:grid;grid-template-columns:repeat(auto-fill,minmax(52px,1fr));gap:6px}
+.wall button{font-size:24px;font-weight:700;background:var(--cell);border:0;padding:0;min-height:52px}
+.wall button:hover{background:var(--red);color:var(--bg)}
+article{display:grid;grid-template-columns:120px minmax(0,1fr);gap:20px;border-top:2px solid var(--ink);padding:14px 0 20px}
+.num{font-size:64px;font-weight:800;color:var(--red);display:block}
+.num small{font-size:24px}
+.date{color:var(--soft);font-size:15px}
+ul{list-style:none;margin:0 0 12px;padding:0}
+li{padding:8px 0;border-bottom:1px solid var(--line)}
+li b{font-weight:600;font-size:18px}
+li div{color:var(--soft);font-size:15px}
+.serie{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin-top:6px}
+.serie button{min-width:44px;font-size:15px;padding:0 8px}.serie button[aria-current]{background:var(--cell)}
+mark{background:var(--mark);color:inherit;border-radius:2px}
+nav{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:18px}
+@media(max-width:600px){article{grid-template-columns:72px minmax(0,1fr);gap:12px}.num{font-size:46px}.num small{font-size:18px}}
+</style></head><body>
+<header>
+<h1>Avions et pilotes</h1>
+<p>Retrouvez le numéro qui parle d’un avion, d’un pilote ou d’un sujet.</p>
+<form id="form" role="search">
+<div class="q"><input id="q" type="search" aria-label="Rechercher" placeholder="Spitfire, F-16, Yeager, n° 57…" autocomplete="off" spellcheck="false"><button type="button" id="clear">Effacer</button></div>
+<label><span>Rubrique</span><select id="rub"><option value="">Toutes</option></select></label>
+<label><span>Année</span><select id="an"><option value="">Toutes</option></select></label>
+</form>
+</header>
+<main><p id="info" role="status"></p><div id="vue"></div></main>
+<!-- Sommaire au format CSV : Numéro;Mois;Année;Rubrique;Titre;Partie;Sous-titre. Pour corriger ou compléter, modifier ces lignes. -->
+<script type="text/plain" id="csv">
+Numéro;Mois;Année;Rubrique;Titre;Partie;Sous-titre
+1;;1989;Pilotes au combat;Épervier sur le Tchad;1;Échec à la Libye
+1;;1989;Missions civiles;Danger : le décollage;;
+1;;1989;Boîte noire;L’énigme du Boeing coréen, en 1983;;
+1;;1989;La maîtrise du ciel;Messerschmitt Bf 109 contre Spitfire;1;Le choc des aigles
+1;;1989;Le guide de l’amateur;Chasseurs français des années cinquante;;
+2;;1989;Pilotes au combat;Épervier sur le Tchad;2;Jaguar sur Ouadi-Doum
+2;;1989;Missions civiles;Tigres en mer du Nord;1;Bristow Tiger
+2;;1989;Boîte noire;La tragédie aérienne de San Diego du 25 septembre 1978;;
+2;;1989;La maîtrise du ciel;Messerschmitt Bf 109 contre Spitfire;2;Spitfire à l’offensive
+2;;1989;Le guide de l’amateur;Avions de ligne à hélices;;
+2;;1989;Supplément;Poster : le F111;;
+3;Septembre;1989;Pilotes au combat;A-10 : le tueur de chars;;
+3;Septembre;1989;Missions civiles;Tigres en mer du Nord;2;Bristow Tiger
+3;Septembre;1989;Boîte noire;Le drame de Habsheim - 26 juin 1988 - Airbus A320;;
+3;Septembre;1989;La maîtrise du ciel;Messerschmitt Bf 109 contre Spitfire;3;La victoire du Spitfire
+3;Septembre;1989;Le guide de l’amateur;Avions de transport militaires français d’après guerre;;
+4;Septembre;1989;;Un oiseau noir dans le ciel;1;
+4;Septembre;1989;;Tigres en mer du Nord;3;
+4;Septembre;1989;;Mirage 2000 de l'Armée de l'Air;;
+4;Septembre;1989;;La saga du vol vertical;1;
+4;Septembre;1989;;Un Boeing en feu;;
+4;Septembre;1989;;Avions de ligne modernes;;
+5;Octobre;1989;Pilotes au combat;Un oiseau noir dans le ciel;2;SR-71 Blackbird
+5;Octobre;1989;Missions civiles;Alerte au feu - le pompier du ciel - Canadair CL 215;;
+5;Octobre;1989;Boîte noire;Drame sur le Potomac : le vol 90 d’Air Florida;;
+5;Octobre;1989;La maîtrise du ciel;La saga du vol vertical;2;Short SC. 1
+5;Octobre;1989;Le guide de l’amateur;Bombardiers allemands de la Seconde Guerre mondiale;;
+5;Octobre;1989;Cocardes et couleurs;Thunderbirds;;
+6;Octobre;1989;Pilotes au combat;Un oiseau noir dans le ciel;3;SR-71 Blackbird
+6;Octobre;1989;Missions civiles;Pirates de l’air;1;
+6;Octobre;1989;Boîte noire;Un Canberra en perdition;;
+6;Octobre;1989;La maîtrise du ciel;La saga du vol vertical;3;L’envol des busards
+6;Octobre;1989;Le guide de l’amateur;Hélicoptères de combat;;
+6;Octobre;1989;Cocardes et couleurs;Voyage chez les fils du ciel : les chinois;;
+7;Octobre;1989;Pilotes au combat;Défenseurs du Reich;;
+7;Octobre;1989;Missions civiles;Pirates de l’air;2;1985 : prise en otages du vol 847 de TWA
+7;Octobre;1989;La maîtrise du ciel;La dynastie Dassault;1;Ouragan et Mystère
+7;Octobre;1989;Le guide de l’amateur;Chasseurs français de l’entre-deux-guerres;;
+7;Octobre;1989;Cocardes et couleurs;Hercules US Coast Guards, US Navy, US Marine Corps, US Air Force...;;
+8;Octobre;1989;Pilotes au combat;Essai sur Tornado;1;
+8;Octobre;1989;Missions civiles;Pirates de l’air;3;L’opération d’Entebbe
+8;Octobre;1989;Boîte noire;Jour noir pour l’Aigle noir : le Sikorsky S-67 Blackhawk;;
+8;Octobre;1989;La maîtrise du ciel;La dynastie Dassault;2;L’ère du Mirage
+8;Octobre;1989;Le guide de l’amateur;Bombardiers soviétiques;;
+8;Octobre;1989;Cocardes et couleurs;Hydravions et appareils amphibies à Fort Lauderdale, en Floride, aux Bahamas, Caraïbes;;
+9;Novembre;1989;Pilotes au combat;Essai sur Tornado;2;
+9;Novembre;1989;Missions civiles;Initiation à l’acrobatie;;
+9;Novembre;1989;La maîtrise du ciel;La dynastie Dassault;3;La nouvelle génération
+9;Novembre;1989;Le guide de l’amateur;Avions de troisième niveau modernes;;
+9;Novembre;1989;Cocardes et couleurs;Alpha jet de l’armée de l’air - Patrouille de France;;
+10;Novembre;1989;;La nuit du Gunship;1;
+10;Novembre;1989;;Initiation à l'acrobatie;2;
+10;Novembre;1989;;Alpha Jet à l'exportation;;
+10;Novembre;1989;;La bataille des supersoniques;;
+10;Novembre;1989;;Hydravions de l'entre-deux-guerres;;
+11;Novembre;1989;Pilotes au combat;La nuit du Gunship;2;Le Fairchild AC-119K Stinger
+11;Novembre;1989;Missions civiles;Initiation à l’acrobatie;3;Programmer la perfection
+11;Novembre;1989;Boîte noire;Teneriffe, le rendez-vous de la mort : le vol Pan AM PA 1736;;
+11;Novembre;1989;La maîtrise du ciel;TSR-2 - bombardier fantôme;;
+11;Novembre;1989;Le guide de l’amateur;Chasseurs de la première guerre mondiale;;
+12;Novembre;1989;Pilotes au combat;La nuit du Gunship;3;Le spectre : Lockheed AC-130H Hercules Gunship
+12;Novembre;1989;Missions civiles;Initiation à l’acrobatie;4;Jour de meeting
+12;Novembre;1989;Boîte noire;La dernière chevauchée du XB-70 Valkyrie;;
+12;Novembre;1989;La maîtrise du ciel;Chasseurs à réaction soviétiques;1;La genèse : 1946-1953
+12;Novembre;1989;Le guide de l’amateur;Chasseurs à réaction de l’US Air Force;;
+13;Novembre;1989;Pilotes au combat;Le ciel n’était pas vide;1;Ils étaient 796 : le 10 mai 1940
+13;Novembre;1989;Missions civiles;Le monstre du lac : Hydravion, le Do X;;
+13;Novembre;1989;La maîtrise du ciel;Chasseurs à réaction soviétiques;2;Défense de la patrie : de 1949 à nos jours
+13;Novembre;1989;Le guide de l’amateur;Hélicoptères d’assaut;;
+13;Novembre;1989;Cocardes et couleurs;Le roi du ciel : le Dakota;;
+14;Décembre;1989;Pilotes au combat;Le ciel n’était pas vide;2;Les fruits amers de la défaite
+14;Décembre;1989;Boîte noire;Vol sur une aile : Moravan Zlin 526A Akrobat;;
+14;Décembre;1989;La maîtrise du ciel;Chasseurs à réaction soviétiques;3;Le « Fulcrum », de 1956 à nos jours
+14;Décembre;1989;Le guide de l’amateur;Avions embarqués de l’US Navy, pendant la seconde guerre mondiale;;
+14;Décembre;1989;Cocardes et couleurs;Jets chinois;;
+15;Décembre;1989;Pilotes au combat;Objectif : Allemagne;1;Mission suicide
+15;Décembre;1989;Missions civiles;V-Bomber;1;La genèse
+15;Décembre;1989;Boîte noire;Collision à Phu Bai, le 18 mai 1969;;
+15;Décembre;1989;Le guide de l’amateur;Chasseurs français, de la première guerre mondiale;;
+15;Décembre;1989;Cocardes et couleurs;Fighting Falcon;;
+16;Décembre;1989;Pilotes au combat;Objectif : Allemagne;2;Les grands raids
+16;Décembre;1989;Boîte noire;Mort d’un dinosaure : le dirigeable R 101;;
+16;Décembre;1989;La maîtrise du ciel;V-Bomber;2;Dissuasion nucléaire : Valiant, Vulcan, Victor
+16;Décembre;1989;Le guide de l’amateur;Avions d’entraînement;;
+16;Décembre;1989;Cocardes et couleurs;Boeing 767 dans l’azur;;
+17;Décembre;1989;Pilotes au combat;Objectif : Allemagne;3;Attaque à volonté : le Thunderbolt
+17;Décembre;1989;Missions civiles;Virgin One : destination Newark;1;
+17;Décembre;1989;La maîtrise du ciel;V-Bomber;3;Missions de pénétration
+17;Décembre;1989;Le guide de l’amateur;Avions embarqués américains des années cinquante;;
+17;Décembre;1989;Cocardes et couleurs;Un classique : le Constellation;;
+18;Janvier;1990;Pilotes au combat;Objectif : Allemagne;4;La ruée sur le Reich
+18;Janvier;1990;Missions civiles;Virgin One : destination Newark;2;Au-dessus de l’océan
+18;Janvier;1990;La maîtrise du ciel;La coupe Schneider;1;Les pionniers : 1913-1922
+18;Janvier;1990;Le guide de l’amateur;Avions de fret à hélices;;
+18;Janvier;1990;Cocardes et couleurs;Le Tornado de la RAF;;
+19;Janvier;1990;Pilotes au combat;Supercarrier;1;
+19;Janvier;1990;Missions civiles;Virgin One : destination Newark;3;
+19;Janvier;1990;La maîtrise du ciel;La coupe Schneider;2;L’ère américaine : 1923-1925
+19;Janvier;1990;Le guide de l’amateur;Les hydravions à coque ou à flotteurs de l’Axe;;
+19;Janvier;1990;Cocardes et couleurs;Mirage F1 dans l’armée de l’air;;
+20;Janvier;1990;Pilotes au combat;Supercarrier;2;Catapultage
+20;Janvier;1990;Missions civiles;La saga du Comet;1;L’essor d’un géant
+20;Janvier;1990;La maîtrise du ciel;La coupe Schneider;3;Duel anglo-italien : 1926-1927
+20;Janvier;1990;Le guide de l’amateur;Chasseurs britanniques de la seconde guerre mondiale;;
+21;Janvier;1990;Pilotes au combat;Supercarrier;3;Accident en mer
+21;Janvier;1990;Missions civiles;La saga du Comet;2;La fin d’un rêve
+21;Janvier;1990;La maîtrise du ciel;La coupe Schneider;4;Triomphe britannique : 1929-1931
+21;Janvier;1990;Le guide de l’amateur;Avions de tourisme modernes;;
+22;Janvier;1990;Pilotes au combat;Supercarrier;4;« Je suis touché... »
+22;Janvier;1990;Missions civiles;Navette spatiale;1;Enterprise - Orbiter - Challenger
+22;Janvier;1990;La maîtrise du ciel;Focke-Wulf Fw 190;1;
+22;Janvier;1990;Le guide de l’amateur;Chasseurs japonais de la seconde guerre mondiale;;
+22;Janvier;1990;Cocardes et couleurs;Les Aigles de Singapour;;
+23;Février;1990;Pilotes au combat;Supercarrier;5;Target X
+23;Février;1990;Missions civiles;Navette spatiale;2;« Tout va bien »
+23;Février;1990;La maîtrise du ciel;Focke-Wulf Fw 190;2;Chasseur polyvalent
+23;Février;1990;Le guide de l’amateur;Avions d’affaires;;
+24;Février;1990;Pilotes au combat;Raid sur Son Tay;;
+24;Février;1990;Missions civiles;Navette spatiale;3;« Nous avons fait mouvement »
+24;Février;1990;Boîte noire;Les mystères du Triangle des Bermudes. La disparition des Tudor;;
+24;Février;1990;La maîtrise du ciel;Focke-Wulf Fw 190;3;Le long-nez Focke-Wulf Fw 190D-9
+24;Février;1990;Le guide de l’amateur;Premiers avions de ligne à réaction;;
+25;Février;1990;Pilotes au combat;Mistel au combat;;
+25;Février;1990;Missions civiles;Navette spatiale;4;Retour sur terre
+25;Février;1990;La maîtrise du ciel;Strategic Air Command;1;La paix est notre métier
+25;Février;1990;Le guide de l’amateur;Bombardiers japonais de la Seconde Guerre mondiale;;
+25;Février;1990;Cocardes et couleurs;Airbus A 300 : succès européen;;
+26;Février;1990;Pilotes au combat;Raid sur Port Stanley;;
+26;Février;1990;Missions civiles;Naissance d’une compagnie aérienne;1;En route pour le continent. Imperial Airways
+26;Février;1990;Boîte noire;La fin tragique d’un Buffalo;;
+26;Février;1990;La maîtrise du ciel;Strategic Air Command;2;Alerte permanente
+26;Février;1990;Le guide de l’amateur;Avions de transport de la Seconde Guerre mondiale;;
+27;Mars;1990;Pilotes au combat;« Midnight cowboy »;;
+27;Mars;1990;Missions civiles;Naissance d’une compagnie aérienne;2;Imperial Airways : la route des Indes
+27;Mars;1990;La maîtrise du ciel;Strategic Air Command;3;L’âge d’or
+27;Mars;1990;Le guide de l’amateur;Avions d’entraînement dans la Royal Air Force;;
+28;Mars;1990;Pilotes au combat;Sabre canadiens;;
+28;Mars;1990;Missions civiles;Naissance d’une compagnie aérienne;3;Imperial Airways : objectif Le Cap
+28;Mars;1990;La maîtrise du ciel;Strategic Air Command;4;Nouvelles réalités
+28;Mars;1990;Le guide de l’amateur;Avions embarqués modernes;;
+28;Mars;1990;Cocardes et couleurs;Dakota militaires;;
+29;Mars;1990;;Reconnaissance avec les High Rollers;;
+29;Mars;1990;;Naissance d'une compagnie aérienne;4;
+29;Mars;1990;;La tragédie du vol 123;;
+29;Mars;1990;;Sabre contre MiG;;
+29;Mars;1990;;Citernes volantes;;
+30;Mars;1990;Pilotes au combat;Le Baron Rouge : Manfred von Richthofen;;
+30;Mars;1990;Missions civiles;Lutte antidrogue au Belize;;
+30;Mars;1990;La maîtrise du ciel;La légende du Phantom;1;Le chasseur de Saint Louis
+30;Mars;1990;Le guide de l’amateur;Chasseurs soviétiques de la Seconde Guerre mondiale;;
+30;Mars;1990;Cocardes et couleurs;Flygvapnet;;
+31;Avril;1990;;Le B-1 attaque;;
+31;Avril;1990;;Le monstre de Bristol;;
+31;Avril;1990;;Le drame de Manchester United;;
+31;Avril;1990;;La légende du Phantom;2;
+31;Avril;1990;;Hélicoptères commerciaux;;
+32;Avril;1990;Pilotes au combat;Sabre sur le Viêt-Nam;;
+32;Avril;1990;Missions civiles;Postale de nuit;1;Mission de nuit relatée par un commandant de la Jersey European Airways
+32;Avril;1990;La maîtrise du ciel;La légende du Phantom;3;Succès d’exportation
+32;Avril;1990;Le guide de l’amateur;Avions embarqués britanniques de la seconde guerre mondiale;;
+32;Avril;1990;Cocardes et couleurs;Boeing 707 : le Superjet de Seattle;;
+33;Avril;1990;Pilotes au combat;Mission de ravitaillement avec la réserve;;
+33;Avril;1990;Missions civiles;Postale de nuit;2;Le vol de retour
+33;Avril;1990;Boîte noire;Hindenbourg : retour vers l’enfer;;
+33;Avril;1990;La maîtrise du ciel;La bataille des gros-porteurs;1;Airbus - Boeing
+33;Avril;1990;Le guide de l’amateur;Avions à réaction de la Seconde Guerre mondiale;;
+34;Avril;1990;Pilotes au combat;KG 200 : aviateurs clandestins du Reich;;
+34;Avril;1990;Missions civiles;Les hydravions;1;
+34;Avril;1990;Boîte noire;Perte de vitesse fatale : le Trident MK 1 Papa India;;
+34;Avril;1990;La maîtrise du ciel;La bataille des gros-porteurs;2;Lockheed - Airbus - McDonnell Douglas - Iliouchine II-96
+34;Avril;1990;Le guide de l’amateur;Avions embarqués de l’US Navy de la Corée au Viêt-nam;;
+35;Mai;1990;Pilotes au combat;Fabuleux « Fulcrum »;;
+35;Mai;1990;Missions civiles;Les hydravions;2;Le décollage
+35;Mai;1990;La maîtrise du ciel;Chasseurs de la guerre froide;1;Republic F-84F Thunderstreak
+35;Mai;1990;Le guide de l’amateur;Avions de patrouille maritime modernes;;
+36;Mai;1990;Pilotes au combat;Chuck Yeager;1;Pilote de guerre
+36;Mai;1990;Missions civiles;Les hydravions;3;Dans les vagues
+36;Mai;1990;La maîtrise du ciel;Chasseurs de la guerre froide;2;L’ère du Starfighter
+36;Mai;1990;Le guide de l’amateur;Bombardiers de la RAF de la Seconde Guerre mondiale;;
+36;Mai;1990;Cocardes et couleurs;Le Corsair II;;
+37;Mai;1990;Pilotes au combat;Chuck Yeager;2;Le mur du son
+37;Mai;1990;Missions civiles;La légende de Howard Hughes;1;
+37;Mai;1990;La maîtrise du ciel;Chasseurs de la guerre froide;3;Le marché du siècle
+37;Mai;1990;Le guide de l’amateur;Hélicoptères navals;;
+38;Mai;1990;Pilotes au combat;Chuck Yeager;3;La quête de la vitesse
+38;Mai;1990;Missions civiles;La légende de Howard Hughes;2;De la paix à la guerre
+38;Mai;1990;La maîtrise du ciel;Histoire d’un renouveau, en 1945;;
+38;Mai;1990;Le guide de l’amateur;Avions d’attaque modernes;;
+39;Mai;1990;Pilotes au combat;Chuck Yeager;4;« Toujours plus »
+39;Mai;1990;Missions civiles;La légende de Howard Hughes;3;Chapitre final
+39;Mai;1990;Boîte noire;Collision à Da Nang;;
+39;Mai;1990;La maîtrise du ciel;L’épopée du Ju 88;1;Bombardier rapide
+39;Mai;1990;Le guide de l’amateur;Bimoteurs légers modernes;;
+40;Juin;1990;Pilotes au combat;Achtung Taifun;;
+40;Juin;1990;Missions civiles;Plus vite que le son;1;La préparation d’un vol transatlantique avec Concorde
+40;Juin;1990;Boîte noire;Sortie de piste d’un Phantom;;
+40;Juin;1990;La maîtrise du ciel;L’épopée du Ju 88;2;Nachtjäger
+40;Juin;1990;Le guide de l’amateur;Appareils de voltige;;
+41;Juin;1990;;Fox 2;1;
+41;Juin;1990;;Plus vite que le son;2;
+41;Juin;1990;;Sabotage ! La perte de Kanishka;;
+41;Juin;1990;;Le MiG-21;1;
+41;Juin;1990;;Bombardiers américains de l'après-guerre;;
+42;Juin;1990;Pilotes au combat;« Fox 2 »;2;Première victoire
+42;Juin;1990;Missions civiles;Plus vite que le son;3;Atterrissage à New York avec le Concorde
+42;Juin;1990;La maîtrise du ciel;Le MiG-21;2;MiG au combat
+42;Juin;1990;Le guide de l’amateur;Avions de ligne de l’entre-deux-guerres;;
+43;Juin;1990;Pilotes au combat;« Fox 2 »;3;La fin du MiG-17
+43;Juin;1990;Missions civiles;Histoire de la Lufthansa;1;Premières liaisons
+43;Juin;1990;La maîtrise du ciel;Le MiG-21;3;En première ligne
+43;Juin;1990;Le guide de l’amateur;Chasseurs américains de la Seconde Guerre mondiale;;
+44;Juillet;1990;;Le Buff aujourd'hui;;
+44;Juillet;1990;;L'histoire de la Lufthansa;2;
+44;Juillet;1990;;Les champions de Chadwick;1;
+44;Juillet;1990;;Bimoteurs d'affaires à cabine pressurisée;;
+45;Juillet;1990;Pilotes au combat;Sabre sur la Corée;;
+45;Juillet;1990;Missions civiles;Histoire de la Lufthansa;3;Nouveaux horizons
+45;Juillet;1990;La maîtrise du ciel;Les champions de Chadwick;2;Les années 90
+45;Juillet;1990;Le guide de l’amateur;Avions militaires de transport;;
+46;Juillet;1990;Pilotes au combat;L’oiseau de feu d’Hitler;;
+46;Juillet;1990;Missions civiles;Histoire de la Lufthansa;4;Sous toutes les latitudes
+46;Juillet;1990;La maîtrise du ciel;Histoire de la furtivité;1;Avions invisibles
+46;Juillet;1990;Le guide de l’amateur;Bombardiers et avions d’assaut américains de la Seconde Guerre mondiale;;
+47;Juillet;1990;Pilotes au combat;En interception avec le Dart nucléaire;;
+47;Juillet;1990;Missions civiles;Princess sans couronne : l’hydravion Sauders-Roe Princess;;
+47;Juillet;1990;La maîtrise du ciel;Histoire de la furtivité;2;
+47;Juillet;1990;Le guide de l’amateur;Avions de transport d’assaut;;
+47;Juillet;1990;Cocardes et couleurs;Airbus A 310;;
+48;Août;1990;;Bombardier sur Ploesti;;
+48;Août;1990;;Pilote agricole;1;
+48;Août;1990;;La garde aux Alpes;;
+48;Août;1990;;Les tueurs de MiG;1;
+48;Août;1990;;Avions d'entraînement à hélice;;
+49;Août;1990;Pilotes au combat;ZERO : Samouraï par excellence;;
+49;Août;1990;Missions civiles;Pilote agricole;2;
+49;Août;1990;Boîte noire;Danger ! Vent de travers;;
+49;Août;1990;La maîtrise du ciel;Tueurs de MiG;2;Missiles pilotés
+49;Août;1990;Le guide de l’amateur;Bombardiers de la RAF après la Seconde Guerre mondiale;;
+50;Août;1990;;L'Intruder en action;;
+50;Août;1990;;ADAC à Docklands;;
+50;Août;1990;;Tueur de MiG;3;
+50;Août;1990;;Avions utilitaires;;
+51;Septembre;1990;Pilotes au combat;La terreur des sous-marins : Marlin;;
+51;Septembre;1990;Boîte noire;Le désastre de l’Erebus;;
+51;Septembre;1990;La maîtrise du ciel;Tueurs de MiG;4;Nouvelles menaces
+51;Septembre;1990;Le guide de l’amateur;Avions d’appui-feu de la Royal Air Force;;
+51;Septembre;1990;Cocardes et couleurs;Vickers Viscount;;
+52;Septembre;1990;Pilotes au combat;La bataille d’Angleterre;1;
+52;Septembre;1990;Missions civiles;Vickers VC10;;
+52;Septembre;1990;Boîte noire;« Réacteur droit en flammes ! » : l’accident du pilote Tony Kiggins sur Hornet;;
+52;Septembre;1990;La maîtrise du ciel;L’immortel DC-3;1;
+52;Septembre;1990;Le guide de l’amateur;Chasseurs modernes soviétiques;;
+52;Septembre;1990;Cocardes et couleurs;Boeing 757 Superstar;;
+53;Septembre;1990;;La bataille d'Angleterre;2;
+53;Septembre;1990;;Collision en plein ciel;;
+53;Septembre;1990;;Lignes d'Extrême-Orient;;
+53;Septembre;1990;;L'immortel DC-3;2;
+53;Septembre;1990;;Avions de brousse;;
+54;Septembre;1990;Pilotes au combat;La bataille d’Angleterre;3;Incertitude
+54;Septembre;1990;Missions civiles;Boeing 737 : avions à succès;;
+54;Septembre;1990;Boîte noire;Corsair contre planeur;;
+54;Septembre;1990;La maîtrise du ciel;L’immortel DC-3;3;Toujours en service en 1945
+54;Septembre;1990;Le guide de l’amateur;Avions convertibles;;
+55;Octobre;1990;Pilotes au combat;La bataille d’Angleterre;4;Londres en feu
+55;Octobre;1990;Missions civiles;Au service de Sa Majesté;1;L’ère des pionniers
+55;Octobre;1990;La maîtrise du ciel;Le Jumbo Jet;1;Boeing Model 747
+55;Octobre;1990;Le guide de l’amateur;Premiers avions de reconnaissance stratégique;;
+55;Octobre;1990;Cocardes et couleurs;Avions sur le Bosphore;;
+56;Octobre;1990;Pilotes au combat;Mission sur l’Arctique;;
+56;Octobre;1990;Missions civiles;Au service de Sa Majesté;2;Civils en guerre
+56;Octobre;1990;La maîtrise du ciel;L’histoire du Jumbo Jet;2;L’avion qui changea la face du monde
+56;Octobre;1990;Le guide de l’amateur;Chasseurs soviétiques d’après guerre;;
+56;Octobre;1990;Cocardes et couleurs;SAC : le Strategic Air Command;;
+57;Octobre;1990;Pilotes au combat;Avion-fusée : Komet;;
+57;Octobre;1990;Missions civiles;Au service de Sa Majesté;3;L’ère de l’aviation à réaction
+57;Octobre;1990;La maîtrise du ciel;La vie de Stanley Hooker;1;Les moteurs Merlin 45 et Merlin 60
+57;Octobre;1990;Le guide de l’amateur;Avions de seconde ligne de la Fleet Air Arm;;
+57;Octobre;1990;Cocardes et couleurs;Fantôme du passé : Curtiss C-46 Commando encore utilisés;;
+58;Octobre;1990;Pilotes au combat;Boeing B-29 Superfortress;;
+58;Octobre;1990;Missions civiles;Au service de Sa Majesté;4;Dans le monde entier
+58;Octobre;1990;Boîte noire;Le bon choix : rupture de la crosse d’appontage d’un F-8C Crusader;;
+58;Octobre;1990;La maîtrise du ciel;La vie de Stanley Hooker;2;Le Derwent - Rolls-Royce Welland
+58;Octobre;1990;Le guide de l’amateur;Avions de veille aérienne;;
+59;Novembre;1990;;Pilote de F-104;;
+59;Novembre;1990;;Rotodyne : aéronef révolutionnaire;;
+59;Novembre;1990;;La vie de Stanley Hooker;3;
+59;Novembre;1990;;Hélicoptères de la RAF;;
+60;Novembre;1990;Pilotes au combat;Lockheed C-130 E Hercules au Viêt-Nam;;
+60;Novembre;1990;Missions civiles;L’hydravion Boeing Clipper;;
+60;Novembre;1990;Boîte noire;La catastrophe du DC-10 d’American Airlines;;
+60;Novembre;1990;La maîtrise du ciel;La vie de Stanley Hooker;4;Les doubles-flux
+60;Novembre;1990;Le guide de l’amateur;Prototypes d’ADAV;;
+61;Novembre;1990;;Étonnant Mustang;;
+61;Novembre;1990;;Les Clippers de Pan Am;1;
+61;Novembre;1990;;Compagnies du bloc de l'Est;;
+61;Novembre;1990;;Made in Israël;;
+61;Novembre;1990;;Avions de transport de la RAF d'après guerre;;
+62;Novembre;1990;Pilotes au combat;Les coqs de combat : les Hawker Fury de la RAF;;
+62;Novembre;1990;Missions civiles;Les clippers de PanAm;2;Par-dessus le Pacifique
+62;Novembre;1990;Boîte noire;La manœuvre fatale d’une patrouille : le « cœur percé » à Ramstein;;
+62;Novembre;1990;La maîtrise du ciel;L’Air Defence Command;1;Sabre, Starfire et Scorpion
+62;Novembre;1990;Le guide de l’amateur;Chasseurs et avions d’attaque de la Fleet Air Arm;;
+63;Décembre;1990;Pilotes au combat;Reconnaissance sur Jaguar;1;
+63;Décembre;1990;Missions civiles;Les clippers de PanAm;3;Seconde Guerre mondiale
+63;Décembre;1990;Boîte noire;Par-dessus bord : le commandant Fleming;;
+63;Décembre;1990;La maîtrise du ciel;L’Air Defence Command;2;Century series
+63;Décembre;1990;Le guide de l’amateur;Avions de l’Aéronavale basés à terre;;
+63;Décembre;1990;Cocardes et couleurs;Force aérienne grecque;;
+64;Novembre;1990;Pilotes au combat;Reconnaissance sur Jaguar;2;
+64;Novembre;1990;Missions civiles;Les clippers de PanAm;4;Un âge nouveau
+64;Novembre;1990;La maîtrise du ciel;L’Air Defence Command;3;La menace du « Bear »
+64;Novembre;1990;Le guide de l’amateur;Avions de l’Aeronautica Militare Italiana;;
+64;Novembre;1990;Cocardes et couleurs;Jets sur la Finlande;;
+65;Décembre;1990;;Skyhawk au Viêt-nam;;
+65;Décembre;1990;;Stratoliner;1;
+65;Décembre;1990;;Aviation bolivienne;;
+65;Décembre;1990;;Cloué sur son siège, sans défense;;
+65;Décembre;1990;;SAAB au firmament;1;
+65;Décembre;1990;;Bombardiers italiens de la Seconde Guerre mondiale;;
+66;Décembre;1990;Pilotes au combat;Duels sur le Pacifique - 1941 - Pearl Harbor;;
+66;Décembre;1990;Missions civiles;Stratoliner;2;Les rois du ciel
+66;Décembre;1990;Boîte noire;Le mystère du prototype du Victor B Mk 2;;
+66;Décembre;1990;La maîtrise du ciel;SAAB au firmament;2;Du Lansen au Draken
+66;Décembre;1990;Le guide de l’amateur;Chasseurs de l’US Navy de l’entre-deux-guerres;;
+66;Décembre;1990;Cocardes et couleurs;Bristol Britannia;;
+67;Janvier;1991;Pilotes au combat;Mission du KC-10;;
+67;Janvier;1991;Missions civiles;Le « Spirit of St. Louis » - Lindbergh;;
+67;Janvier;1991;Boîte noire;Le lieutenant Mark Fox et son A-7 Corsair;;
+67;Janvier;1991;La maîtrise du ciel;SAAB au firmament;3;Du Viggen au Gripen
+67;Janvier;1991;Le guide de l’amateur;Aéronefs spécialisés de la Fleet Air Arm;;
+68;Janvier;1991;;Blitz nocturne sur l'Angleterre;;
+68;Janvier;1991;;Aeroflot;1;
+68;Janvier;1991;;Premiers avions de ligne à réaction;;
+68;Janvier;1991;;Avions de l'Aéronavale d'après-guerre;;
+69;Janvier;1991;Pilotes au combat;Agresseurs de l’US Navy;1;
+69;Janvier;1991;Missions civiles;Aeroflot;2;Les Faucons de Staline
+69;Janvier;1991;Boîte noire;Vent cisaillant : Boeing 737-235 (N4737) de PanAm vol PA 759;;
+69;Janvier;1991;La maîtrise du ciel;Premiers avions de ligne à réaction;2;Eurojets
+69;Janvier;1991;Le guide de l’amateur;United States Air Force en Europe;;
+70;Janvier;1991;Pilotes au combat;Agresseurs de l’US Navy;2;Adversaires d’un jour
+70;Janvier;1991;Missions civiles;Aeroflot;3;Étoiles rouges
+70;Janvier;1991;La maîtrise du ciel;Premiers avions de ligne à réaction;3;Domination américaine
+70;Janvier;1991;Le guide de l’amateur;Chasseurs italiens de la seconde guerre mondiale;;
+70;Janvier;1991;Cocardes et couleurs;Les PACAF : United States Pacific Air Force;;
+71;Janvier;1991;Pilotes au combat;Bomber Command;1;
+71;Janvier;1991;Missions civiles;Aeroflot;4;La plus grande compagnie du monde
+71;Janvier;1991;La maîtrise du ciel;Une politique de prototypes - 1945 à 1960;;
+71;Janvier;1991;Le guide de l’amateur;Avions de guerre électronique;;
+72;Février;1991;;Bomber Command;2;
+72;Février;1991;;Un monstre nommé Guppy;;
+72;Février;1991;;Force aérienne néerlandaise;;
+72;Février;1991;;Les court-courriers;1;
+72;Février;1991;;Avions des moyennes puissances de la Seconde Guerre mondiale;;
+73;Février;1991;Pilotes au combat;Bomber Command;3;Premiers bombardiers lourds
+73;Février;1991;Missions civiles;Le tournage d’Aces High;;
+73;Février;1991;Boîte noire;Chinook en perdition - hélicoptère CH-46;;
+73;Février;1991;La maîtrise du ciel;Les court-courriers;2;Les biréacteurs
+73;Février;1991;Le guide de l’amateur;Avions légers français;;
+73;Février;1991;Cocardes et couleurs;Boeing Model 737-300;;
+74;Février;1991;Pilotes au combat;Bomber Command;4;À l’assaut du Reich
+74;Février;1991;Missions civiles;Police des frontières;;
+74;Février;1991;Boîte noire;« Éjecte-toi ! »;;
+74;Février;1991;La maîtrise du ciel;Les court-courriers;3;Fokker au firmament
+74;Février;1991;Le guide de l’amateur;Aéronefs de l’Army Air Corps d’après guerre;;
+74;Février;1991;Cocardes et couleurs;Force aérienne pakistanaise;;
+75;Février;1991;Pilotes au combat;Le dernier des chasseurs à canons : Chance-Vought F-8C Crusader;;
+75;Février;1991;Missions civiles;Le skyship;;
+75;Février;1991;Boîte noire;Tragédie à Farnborough : De Havilland DH 110;;
+75;Février;1991;La maîtrise du ciel;Les court-courriers;4;Court-courriers soviétiques
+75;Février;1991;Le guide de l’amateur;Avions légers britanniques;;
+76;Mars;1991;Pilotes au combat;Le félin de Grumman : Panther - Cougar;;
+76;Mars;1991;Missions civiles;Sabena;1;
+76;Mars;1991;Boîte noire;Vrille à plat;;
+76;Mars;1991;La maîtrise du ciel;Un avionneur nommé Douglas;1;
+76;Mars;1991;Le guide de l’amateur;Avions de reconnaissance photographique de la Royal Air Force;;
+76;Mars;1991;Cocardes et couleurs;Lockheed Electra;;
+77;Mars;1991;Pilotes au combat;L’opération Linebacker II;;
+77;Mars;1991;Missions civiles;Sabena;2;À la reconquête du monde
+77;Mars;1991;Boîte noire;Atterrissage en vol plané;;
+77;Mars;1991;La maîtrise du ciel;Un avionneur nommé Douglas;2;Le dernier avion à hélices
+77;Mars;1991;Le guide de l’amateur;Avions d’entraînement américains de la seconde guerre mondiale;;
+77;Mars;1991;Cocardes et couleurs;F-111 Fighting Aardvark;;
+78;Mars;1991;Pilotes au combat;Sabre en Europe : Canadair Sabre Mk 5;;
+78;Mars;1991;Missions civiles;Sabena;3;Dans le monde entier
+78;Mars;1991;Boîte noire;Décompression;;
+78;Mars;1991;La maîtrise du ciel;Renaissance à l’italienne;1;
+78;Mars;1991;Le guide de l’amateur;Chasseurs israéliens;;
+79;Mars;1991;Pilotes au combat;Blitz, le premier bombardier à réaction;;
+79;Mars;1991;Missions civiles;Maintien de l’ordre;1;Bell 222
+79;Mars;1991;Boîte noire;« Eric, dégage ! »;;
+79;Mars;1991;La maîtrise du ciel;Renaissance à l’italienne;2;Programmes de coopération
+79;Mars;1991;Le guide de l’amateur;Avions de la RFA;;
+80;Avril;1991;Pilotes au combat;Schlachtflieger;1;
+80;Avril;1991;Missions civiles;Maintien de l’ordre;2;Des yeux dans le ciel
+80;Avril;1991;La maîtrise du ciel;Le Tornado;1;
+80;Avril;1991;Le guide de l’amateur;Chasseurs britanniques de la Première Guerre mondiale;;
+80;Avril;1991;Cocardes et couleurs;Force aérienne péruvienne;;
+81;Avril;1991;Pilotes au combat;Schlachtflieger;2;La route de Berlin
+81;Avril;1991;Missions civiles;Avec les pilotes de Manx Airlines;;
+81;Avril;1991;La maîtrise du ciel;Le Tornado : défense aérienne et exportation;;
+81;Avril;1991;Le guide de l’amateur;Hélicoptères de recherche et de sauvetage;;
+82;Avril;1991;Pilotes au combat;Aux commandes du Tomcat;;
+82;Avril;1991;Missions civiles;Du pont aérien au « train volant »;;
+82;Avril;1991;Boîte noire;Manchester : Boeing 737 de British Airtours;;
+82;Avril;1991;La maîtrise du ciel;Le syndrome chinois;;
+82;Avril;1991;Le guide de l’amateur;Chasseurs allemands de la Première Guerre mondiale;;
+83;Avril;1991;Pilotes au combat;Missions sur Lightning;;
+83;Avril;1991;Missions civiles;Hannibal et Heracles;;
+83;Avril;1991;Boîte noire;« Impact d’oiseau ? Pas pour moi »;;
+83;Avril;1991;La maîtrise du ciel;Le fantastique X-15, l’avion-fusée;;
+83;Avril;1991;Le guide de l’amateur;Avions militaires utilitaires;;
+84;Mai;1991;Pilotes au combat;Sea Fury contre MiG;;
+84;Mai;1991;Missions civiles;Les illusions perdues de Convair;;
+84;Mai;1991;Boîte noire;Mini tornade : Tristar de Delta Airlines;;
+84;Mai;1991;La maîtrise du ciel;Court-courriers turbopropulsés;;
+84;Mai;1991;Le guide de l’amateur;Bombardiers légers de la RAF de l’entre-deux-guerres;;
+85;Mai;1991;Pilotes au combat;Les Jersey Devils;;
+85;Mai;1991;Missions civiles;La saga de Swissair : des Alpes à l’Amazonie;;
+85;Mai;1991;La maîtrise du ciel;Avionneurs des antipodes;;
+85;Mai;1991;Le guide de l’amateur;Bombardiers lourds de la RAF de l’entre-deux-guerres;;
+86;Mai;1991;;Les Blue Angels;;
+86;Mai;1991;;Lockheed Constellation;;
+86;Mai;1991;;Long-courriers turbopropulsés;;
+86;Mai;1991;;Hydravions à coque de la RAF;;
+87;Mai;1991;;Ju 88 dans la guerre navale;;
+87;Mai;1991;;Northwest Airlines;1;
+87;Mai;1991;;Du turbopropulseur au turboréacteur;;
+87;Mai;1991;;Avions d'entraînement de l'axe pendant la Seconde Guerre mondiale;;
+88;Mai;1991;;Les Red Arrows;1;
+88;Mai;1991;;Northwest Airlines;2;
+88;Mai;1991;;Réacteur arraché !;;
+88;Mai;1991;;Avions d'affaires;;
+88;Mai;1991;;Royal Australian Air Force après guerre;;
+89;Juin;1991;;Les Red Arrows;2;
+89;Juin;1991;;Les forceurs de blocus;;
+89;Juin;1991;;Interception rapprochée;;
+89;Juin;1991;;La renaissance des avions turbopropulsés;;
+89;Juin;1991;;Avions expérimentaux pilotés;;
+90;Juin;1991;;Les Red Arrows;3;
+90;Juin;1991;;Le « Hollandais volant »;1;
+90;Juin;1991;;La saga Aérospatiale;1;
+90;Juin;1991;;Appareils modernes de l'US Army;;
+91;Juin;1991;;Dragonfly au combat;;
+91;Juin;1991;;Le « Hollandais volant »;2;
+91;Juin;1991;;Royal Australian Navy;;
+91;Juin;1991;;La saga Aérospatiale;2;
+91;Juin;1991;;Avions d'attaque soviétiques de la Seconde Guerre mondiale;;
+92;Juin;1991;Pilotes au combat;Crusader;;
+92;Juin;1991;Missions civiles;Le « Hollandais volant » (KLM);3;Nouvelles dimensions
+92;Juin;1991;La maîtrise du ciel;L’Aardvark : F-111;;
+92;Juin;1991;Le guide de l’amateur;Avions coloniaux de l’entre-deux-guerres;;
+93;Juillet;1991;;Les agresseurs de l'US Air Force;1;
+93;Juillet;1991;;L'histoire extraordinaire du Ford Trimotor;;
+93;Juillet;1991;;Le DC-10;;
+93;Juillet;1991;;Avarie fatale !;;
+93;Juillet;1991;;Avions de ligne ADAC;;
+93;Juillet;1991;;Avions de transport de l'US Air Force d'après-guerre;;
+94;Juillet;1991;Pilotes au combat;Les adversaires de l’US Air Force;2;Simuler la menace
+94;Juillet;1991;Missions civiles;Le dernier avion à hélices de Burbank;;
+94;Juillet;1991;La maîtrise du ciel;Les avions-espions de Lockheed;1;
+94;Juillet;1991;Le guide de l’amateur;Avions de transport d’état-major;;
+94;Juillet;1991;Cocardes et couleurs;Le DC-6 aujourd’hui;;
+95;Juillet;1991;Pilotes au combat;Une mission en C-141 Starlifter;;
+95;Juillet;1991;Missions civiles;Qantas, la compagnie du bout du monde;1;
+95;Juillet;1991;Boîte noire;De justesse ! : un MiG 29 Fulcrum en démonstration aérienne au Bourget;;
+95;Juillet;1991;La maîtrise du ciel;Les avions-espions de Lockheed;2;Le Blackbird
+95;Juillet;1991;Le guide de l’amateur;Avions du Coastal Command de la Seconde Guerre mondiale;;
+96;Juillet;1991;Pilotes au combat;L’hélicoptère Kiowa au combat;;
+96;Juillet;1991;Missions civiles;La compagnie du bout du monde;2;Qantas Empire Aiways
+96;Juillet;1991;Boîte noire;Crusader à la mer : difficulté d’atterrissage sur un porte-avions;;
+96;Juillet;1991;La maîtrise du ciel;Les chasseurs légers de Northrop;1;
+96;Juillet;1991;Le guide de l’amateur;Avions de la Royal Australian Air Force de la Seconde Guerre mondiale;;
+96;Juillet;1991;Cocardes et couleurs;Force Aérienne Malaise;;
+97;Juillet;1991;;Lightning, intercepteur à basse altitude;;
+97;Juillet;1991;;Qantas, la compagnie du bout du monde;3;
+97;Juillet;1991;;Les chasseurs légers de Northrop;2;
+97;Juillet;1991;;Avions légers britanniques d'après guerre;;
+98;Août;1991;;F-4 au Viêt-nam;;
+98;Août;1991;;Qantas, la compagnie du bout du monde;4;
+98;Août;1991;;Le crash du « Concorde »;;
+98;Août;1991;;Chasseurs britanniques d'après guerre;1;
+98;Août;1991;;Avions de la guerre d'Espagne;;
+99;Août;1991;;Des derniers jours du Lightning;;
+99;Août;1991;;Aer Lingus, le trèfle volant;;
+99;Août;1991;;Chasseurs britanniques d'après guerre;2;
+99;Août;1991;;Avions de la Royal Canadian Air Force d'après guerre;;
+100;Septembre;1991;Pilotes au combat;Aux commandes du Loach : plates-formes d’hélicoptères au Viêt-Nam;;
+100;Septembre;1991;Missions civiles;Scenic, la compagnie du Grand Canyon;;
+100;Septembre;1991;La maîtrise du ciel;MiG-19;1;
+100;Septembre;1991;Le guide de l’amateur;Bombardiers américains de l’entre-deux-guerres;;
+101;Septembre;1991;Pilotes au combat;Missiles sol-air contre bombardier F-4;;
+101;Septembre;1991;Missions civiles;Aux commandes du JU 52;;
+101;Septembre;1991;Boîte noire;« 501, vous êtes en feu ! » : un A-6 Intruder en difficulté;;
+101;Septembre;1991;La maîtrise du ciel;MiG-19;2;Copies chinoises
+101;Septembre;1991;Le guide de l’amateur;Hydravions à flotteurs de l’US Navy de l’entre-deux-guerres;;
+101;Septembre;1991;Cocardes et couleurs;Blackburn Buccaneer;;
+102;Septembre;1991;Pilotes au combat;L’EAP, chasseur européen du futur (Experimental Aircraft Programme);;
+102;Septembre;1991;Missions civiles;Channel express;;
+102;Septembre;1991;La maîtrise du ciel;Chasseurs sur le champ de bataille;1;
+102;Septembre;1991;Le guide de l’amateur;Avions de la Bundeswehr d’après guerre;;
+103;Septembre;1991;;Hunter contre blindés;;
+103;Septembre;1991;;La trinité scandinave;1;
+103;Septembre;1991;;La machine infernale;;
+103;Septembre;1991;;Chasseurs sur le champ de bataille;1;
+103;Septembre;1991;;Avions de la Fleet Air Arm avant 1925;;
+104;Octobre;1991;Pilotes au combat;Super Jolly en action;;
+104;Octobre;1991;Missions civiles;La trinité scandinave;2;
+104;Octobre;1991;Boîte noire;Danger, givre : l’accident du Fokker F 27-200;;
+104;Octobre;1991;La maîtrise du ciel;La Superfortress de Boeing;;
+104;Octobre;1991;Le guide de l’amateur;Aéronefs militaires canadiens;;
+105;Octobre;1991;;RF-8 Crusader : reconnaissance photo;;
+105;Octobre;1991;;La trinité scandinave;3;
+105;Octobre;1991;;Panne électrique fatale;;
+105;Octobre;1991;;Chasseurs de la RAF de l'entre-deux-guerres;1;
+105;Octobre;1991;;Hydravions à coque de l'US Navy de l'entre-deux-guerres;;
+106;Octobre;1991;Pilotes au combat;Contrôle aérien avance au Viêt-Nam;;
+106;Octobre;1991;Missions civiles;Air Seychelles;;
+106;Octobre;1991;La maîtrise du ciel;Chasseurs britanniques de l’entre-deux-guerres;2;Les derniers biplans
+106;Octobre;1991;Le guide de l’amateur;Hélicoptères de transport lourd;;
+106;Octobre;1991;Cocardes et couleurs;Force aérienne Belge;;
+107;Octobre;1991;Pilotes au combat;AH-64 Apache : hélicoptère d’attaque avancé;;
+107;Octobre;1991;Missions civiles;BAe 146;1;
+107;Octobre;1991;Boîte noire;Danger ! rupture de pale : accident d’un Chinook au Viêt-Nam;;
+107;Octobre;1991;La maîtrise du ciel;Douglas DC-8;;
+107;Octobre;1991;Le guide de l’amateur;Appareils de la Royal Australian Navy;;
+108;Octobre;1991;Pilotes au combat;F-15 E Strike Eagle;;
+108;Octobre;1991;Missions civiles;BAe 146;2;Aux commandes d’un gagnant
+108;Octobre;1991;La maîtrise du ciel;Le triréacteur de Boeing;;
+108;Octobre;1991;Le guide de l’amateur;Avions d’attaque de l’USAAC de l’entre-deux-guerres;;
+109;Novembre;1991;;As;1;
+109;Novembre;1991;;Cathay Pacific;;
+109;Novembre;1991;;Les delta de Convair;;
+109;Novembre;1991;;Avions modernes de la Royal Australian Air Force;;
+110;Novembre;1991;;As;2;
+110;Novembre;1991;;Alitalia;;
+110;Novembre;1991;;Le F-16 Fighting Falcon;;
+110;Novembre;1991;;Avions de record du monde de vitesse;;
+111;Novembre;1991;;Thunderjet en Corée;;
+111;Novembre;1991;;Le Hamilton Metalplane;;
+111;Novembre;1991;;Le F-15 Eagle;;
+111;Novembre;1991;;Avions de la Fleet Air Arm 1925-1939;;
+112;Novembre;1991;;FJ Fury, chasseur hors du commun;;
+112;Novembre;1991;;La police du Comté de Fairfax;;
+112;Novembre;1991;;La saga de Sikorsky;1;
+112;Novembre;1991;;Avions d'interdiction modernes;;
+113;Décembre;1991;;Mission du Galaxy;;
+113;Décembre;1991;;Air France;1;
+113;Décembre;1991;;La saga de Sikorsky;2;
+113;Décembre;1991;;Avions d'attaque et d'observation de l'US Navy;;
+114;Décembre;1991;;Le Thunderchief au combat;;
+114;Décembre;1991;;Air France;2;
+114;Décembre;1991;;Catastrophe à Heatrow;;
+114;Décembre;1991;;La saga de Sikorsky;3;
+114;Décembre;1991;;Avions de reconnaissance de l'US Navy après la Seconde Guerre mondiale;;
+115;Décembre;1991;;Chasseurs de nuit des Marines en Corée;1;
+115;Décembre;1991;;Air France;3;
+115;Décembre;1991;;Cauchemar en Mer du Nord;;
+115;Décembre;1991;;La légende du Liberator;;
+115;Décembre;1991;;Avions militaires français de la Seconde Guerre mondiale;;
+116;Décembre;1991;;Chasseurs de nuit des Marines en Corée;2;
+116;Décembre;1991;;Air France;4;
+116;Décembre;1991;;Les bombardiers soviétiques;1;
+116;Décembre;1991;;Bombardiers d'eau;;
+117;Janvier;1992;;Attaque sur Scorpion;;
+117;Janvier;1992;;Boeing 247 : le pionnier des avions de ligne;;
+117;Janvier;1992;;« Radôme arraché ! »;;
+117;Janvier;1992;;Les bombardiers soviétiques;2;
+117;Janvier;1992;;Patrouilles acrobatiques militaires modernes;;
+118;Janvier;1992;;Mission sur Nimrod;1;
+118;Janvier;1992;;United Air Lines;;
+118;Janvier;1992;;Le fabuleux Model 707;1;
+118;Janvier;1992;;Avions d'observation 1939-1945;;
+119;Janvier;1992;;Mission sur Nimrod;2;
+119;Janvier;1992;;La « ligne Lindbergh »;1;
+119;Janvier;1992;;Le fabuleux Model 707;2;
+119;Janvier;1992;;Avions de l'US Marine Corps;;
+120;Janvier;1992;;Détecter, identifier, intercepter, détruire;;
+120;Janvier;1992;;La « ligne Lindbergh »;2;
+120;Janvier;1992;;Le fabuleux Model 707;3;
+120;Janvier;1992;;Avions de l'Armée de l'Air pendant l'entre-deux-guerres;;
+</script>
+<script>
+{
+const $=i=>document.getElementById(i);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>`&#${c.charCodeAt(0)};`);
+// Sans accents ni majuscules ; les apostrophes et la ponctuation séparent les mots, le tiret est conservé.
+const plain=s=>s.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/œ/g,'oe');
+const chunks=s=>plain(s).split(/[^a-z0-9-]+/).filter(w=>/[a-z0-9]/.test(w));
+const STOP=new Set('a au aux d de des du en et l la le les sur un une n no numero'.split(' '));
+const NONE='Non renseignée';
+
+// « F-16 » donne f16, f et 16 ; « Bf 109 » donne aussi bf109.
+function words(s){
+  const out=new Set(),parts=[];
+  for(const c of chunks(s)){out.add(c.replace(/-/g,''));for(const p of c.split('-'))if(p){out.add(p);parts.push(p)}}
+  parts.forEach((p,i)=>{if(/^[a-z]+$/.test(p)&&/^\d/.test(parts[i+1]||''))out.add(p+parts[i+1])});
+  return [...out];
+}
+// « Pan Am » et « PanAm » se valent : paires de mots voisins collés.
+const pairs=s=>{const c=chunks(s);return c.slice(1).map((w,i)=>c[i]+w)};
+function parseQuery(q){
+  let t=chunks(q).map(w=>w.replace(/-/g,''));
+  const number=t.filter(w=>!['n','no','numero'].includes(w));
+  const num=number.length===1&&/^\d{1,3}$/.test(number[0])?+number[0]:0;
+  for(let i=0;i<t.length-1;i++)if(/^[a-z]{1,3}$/.test(t[i])&&!STOP.has(t[i])&&/^\d/.test(t[i+1]))t.splice(i,2,t[i]+t[i+1]);
+  const useful=t.filter(w=>!STOP.has(w));
+  t=(useful.length?useful:t).map(w=>/^[a-z]{5,}s$/.test(w)?w.slice(0,-1):w);
+  return {num,t};
+}
+// Début de mot ; milieu de mot dès 4 lettres ; « F1 » ne trouve pas « F-16 ».
+const hit=(w,t)=>{const i=w.indexOf(t);return i>=0&&(i===0||(t.length>3&&!/\d/.test(t)))&&!(/\d$/.test(t)&&/\d/.test(w[i+t.length]||''))};
+
+const rows=$('csv').textContent.trim().split(/\r?\n/).slice(1).map(l=>{
+  const [n,mois,an,rub,titre,partie,sous]=l.split(';').map(x=>x.trim());
+  return {n:+n,mois,an,rub:rub||NONE,titre,partie:+partie||0,sous:sous||'',w:words([titre,sous,mois,an].join(' ')),j:pairs(titre+' '+sous)};
+});
+const issues=new Map();
+for(const r of rows){if(!issues.has(r.n))issues.set(r.n,[]);issues.get(r.n).push(r)}
+const nums=[...issues.keys()];
+const date=r=>[r.mois,r.an].filter(Boolean).join(' ');
+
+// Séries : le magazine varie parfois le titre d'une partie à l'autre.
+const ALIAS={compagnieboutmonde:'qantacompagnieboutmonde',histoirejumbojet:'jumbojet',adversaireusairforce:'agresseurusairforce',chasseurbritanniqueentredeuxguerre:'chasseurrafentredeuxguerre'};
+const key=s=>{const k=chunks(s.replace(/\(.*?\)/g,'')).join('-').split('-').filter(w=>!STOP.has(w)).map(w=>w.replace(/s$/,'')).join('');return ALIAS[k]||k};
+const byKey=new Map();
+for(const r of rows){r.k=key(r.titre);if(!byKey.has(r.k))byKey.set(r.k,[]);byKey.get(r.k).push(r)}
+const serie=r=>{const near=byKey.get(r.k).filter(x=>Math.abs(x.n-r.n)<=5);return near.length>1&&near.some(x=>x.partie)?near:[]};
+
+function mark(s,t){
+  return s.split(/([\s'’«»().,:;!?…]+)/).map(w=>{const ws=words(w);return ws.length&&t.some(x=>ws.some(y=>hit(y,x))||(/^[a-z]+\d/.test(x)&&ws.includes(x.match(/\d.*/)[0])))?`<mark>${esc(w)}</mark>`:esc(w)}).join('');
+}
+const go=(n,txt,extra='')=>`<button type="button" data-n="${n}" ${extra}>${txt}</button>`;
+function item(r,t){
+  const s=serie(r);
+  return `<li><b>${mark(r.titre,t)}</b><div>${[r.rub!==NONE&&esc(r.rub),r.partie&&`partie ${r.partie}`,r.sous&&mark(r.sous,t)].filter(Boolean).join(' · ')}</div>${s.length?`<div class="serie">Série dans les n° ${s.map(x=>go(x.n,x.n,`aria-label="Numéro ${x.n}"${x.n===r.n?' aria-current="true"':''}`)).join('')}</div>`:''}</li>`;
+}
+const card=(n,list,t,full)=>`<article><div><span class="num"><small>n°</small>&nbsp;${n}</span><span class="date">${esc(date(issues.get(n)[0]))}</span></div><div><ul>${list.map(r=>item(r,t)).join('')}</ul>${full?'':go(n,'Voir tout le sommaire')}</div></article>`;
+
+function near(a,b){ // distance d'édition
+  let p=[...Array(b.length+1).keys()];
+  for(let i=1;i<=a.length;i++){const c=[i];for(let j=1;j<=b.length;j++)c[j]=Math.min(p[j]+1,c[j-1]+1,p[j-1]+(a[i-1]!==b[j-1]));p=c}
+  return p[b.length];
+}
+const vocab=[...new Set(rows.flatMap(r=>r.w))].filter(w=>w.length>3);
+function suggest(t){
+  let changed=false;
+  const out=t.map(x=>{
+    if(x.length<4||vocab.some(w=>hit(w,x)))return x;
+    let best=x,d=x.length<6?2:3;
+    for(const w of vocab){const e=near(x,w);if(e<d){d=e;best=w}}
+    if(best!==x)changed=true;return best;
+  }).join(' ');
+  return changed&&find(out).length?out:'';
+}
+function find(q){
+  const {num,t}=parseQuery(q),rub=$('rub').value,an=$('an').value;
+  return rows.filter(r=>(!rub||r.rub===rub)&&(!an||r.an===an)&&(!t.length||r.n===num||t.every(x=>r.w.some(w=>hit(w,x))||r.j.includes(x))||(t.length===2&&r.w.includes(t.join('')))));
+}
+const plural=(n,s)=>`${n} ${s}${n>1?'s':''}`;
+
+function render(){
+  const m=/^#numero-(\d+)$/.exec(location.hash),n=m&&+m[1],q=$('q').value.trim();
+  if(n&&issues.has(n)){
+    const i=nums.indexOf(n);
+    $('info').textContent='';
+    $('vue').innerHTML=`<nav><button type="button" id="back">${q||$('rub').value||$('an').value?'Retour aux résultats':'Tous les numéros'}</button>${i?go(nums[i-1],`Précédent : n° ${nums[i-1]}`):''}${i<nums.length-1?go(nums[i+1],`Suivant : n° ${nums[i+1]}`):''}</nav>${card(n,issues.get(n),parseQuery(q).t,true)}`;
+    return;
+  }
+  if(!q&&!$('rub').value&&!$('an').value){
+    $('info').textContent=`${nums.length} numéros, ${rows.length} articles. Tapez un mot, ou choisissez un numéro.`;
+    $('vue').innerHTML=[...new Set(rows.map(r=>r.an))].map(a=>`<h2>${esc(a)}</h2><div class="wall">${nums.filter(x=>issues.get(x)[0].an===a).map(x=>go(x,x,`aria-label="Numéro ${x}"`)).join('')}</div>`).join('');
+    return;
+  }
+  const res=find(q),{num,t}=parseQuery(q),g=new Map();
+  for(const r of res){if(!g.has(r.n))g.set(r.n,[]);g.get(r.n).push(r)}
+  $('info').textContent=res.length?`${plural(g.size,'numéro')}, ${plural(res.length,'article')}`:'Aucun article trouvé.';
+  if(!res.length){
+    const s=suggest(t);
+    $('vue').innerHTML=s?`<p>Essayez plutôt : <button type="button" data-q="${esc(s)}">${esc(s)}</button></p>`:'<p>Essayez avec moins de mots, ou remettez les filtres sur « Toutes ».</p>';
+    return;
+  }
+  $('vue').innerHTML=[...g].sort((a,b)=>(b[0]===num)-(a[0]===num)||a[0]-b[0]).map(([x,l])=>card(x,l,t)).join('');
+}
+const leave=()=>{if(location.hash)history.replaceState(null,'',location.pathname+location.search);render()};
+const opts=(id,l)=>$(id).insertAdjacentHTML('beforeend',l.map(x=>`<option>${esc(x)}</option>`).join(''));
+opts('rub',[...new Set(rows.map(r=>r.rub))].sort((a,b)=>(a===NONE)-(b===NONE)||a.localeCompare(b,'fr')));
+opts('an',[...new Set(rows.map(r=>r.an))]);
+$('form').addEventListener('submit',e=>{e.preventDefault();$('q').blur()});
+for(const i of ['q','rub','an'])$(i).addEventListener('input',leave);
+$('clear').addEventListener('click',()=>{$('q').value=$('rub').value=$('an').value='';leave();$('q').focus()});
+let pos=0;
+$('vue').addEventListener('click',e=>{
+  const b=e.target.closest('button');if(!b)return;
+  if(b.dataset.q){$('q').value=b.dataset.q;leave()}
+  else if(b.id==='back'){leave();scrollTo(0,pos)}
+  else{if(!location.hash)pos=scrollY;location.hash='numero-'+b.dataset.n}
+});
+addEventListener('hashchange',()=>{render();if(location.hash)$('vue').scrollIntoView();else scrollTo(0,pos)});
+addEventListener('claude:export',e=>e.detail.setRows('#vue',rows.map(r=>({'Numéro':String(r.n),Date:date(r),Rubrique:r.rub,Titre:r.titre,Partie:r.partie?String(r.partie):'','Sous-titre':r.sous}))));
+const hot=window.claude?.hot;
+hot?.snapshot(()=>['q','rub','an'].map(i=>$(i).value));
+const start=s=>{if(Array.isArray(s))['q','rub','an'].forEach((i,k)=>$(i).value=s[k]||'');render()};
+if(hot?.ready)hot.ready(start);else start(hot?.data);
+}
+</script>
+</body></html>
