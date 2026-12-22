@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Carte de ma Lune</title>
+<meta name="claude:search" content="Outil d'astronomie en français : on dépose une photo de la Lune, quelle que soit la phase, et l'application reconnaît l'orientation puis inscrit les points cardinaux, les sites d'atterrissage, les mers, montagnes et cratères. Export en PDF ou PNG. Interface sombre avec la photo en grand et un panneau de réglages. Atlas lunaire, annotation de photo de Lune.">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<main id="scene">
+  <canvas id="toile" aria-label="Photo de la Lune annotée"></canvas>
+  <label id="depot" for="fichier">
+    <svg viewBox="0 0 120 120" aria-hidden="true"><circle cx="60" cy="60" r="50" fill="#2b2d31"/><path d="M60 10a50 50 0 0 1 0 100a66 66 0 0 0 0-100" fill="#e9e6df"/><circle cx="92" cy="48" r="7" fill="#cfcbc2"/><circle cx="96" cy="72" r="4" fill="#cfcbc2"/><circle cx="86" cy="86" r="5" fill="#cfcbc2"/></svg>
+    <strong>Déposez une photo de la Lune</strong>
+    <span>ou cliquez pour la choisir. Toutes les phases conviennent, image retournée ou en miroir comprise.</span>
+  </label>
+  <div id="attente" hidden role="status"><span id="etape">Recherche du disque</span><progress id="barre" max="1" value="0"></progress></div>
+  <div id="zoom" hidden><button id="plus" aria-label="Agrandir">+</button><button id="moins" aria-label="Réduire">−</button><button id="cadrer">Cadrer</button></div>
+  <output id="info" hidden></output>
+</main>
+
+<aside>
+  <h1>Carte de ma Lune</h1>
+  <div class="rang"><button id="ouvrir">Ouvrir une photo</button><button id="exemple">Voir un exemple</button></div>
+  <input id="fichier" type="file" accept="image/*" class="cache" tabindex="-1">
+  <p id="etat" role="status">La photo reste sur votre ordinateur : rien n'est envoyé.</p>
+
+  <div id="reglages" hidden>
+    <div class="rang"><button id="pdf" class="fort">Enregistrer en PDF</button><button id="png">Image PNG</button></div>
+
+    <label class="champ" for="cherche">Trouver une formation ou une mission
+      <input id="cherche" type="search" list="noms" placeholder="Tycho, Apollo 11…" autocomplete="off"></label>
+    <datalist id="noms"></datalist>
+
+    <fieldset><legend>Afficher</legend>
+      <label><input type="checkbox" id="cardinaux" checked> Points cardinaux</label>
+      <label><input type="checkbox" id="equipage" checked> <i style="--c:#ff6a5c"></i> Missions avec équipage</label>
+      <label><input type="checkbox" id="robots" checked> <i style="--c:#45e0c0"></i> Atterrissages automatiques</label>
+      <label><input type="checkbox" id="impacts"> <i style="--c:#c4c8d0"></i> Impacts et pertes</label>
+      <label><input type="checkbox" id="mers" checked> <i style="--c:#a9d6ff"></i> Mers, lacs, golfes</label>
+      <label><input type="checkbox" id="monts" checked> <i style="--c:#ffd166"></i> Monts et caps</label>
+      <label><input type="checkbox" id="crateres" checked> <i style="--c:#ffffff"></i> Cratères</label>
+      <label><input type="checkbox" id="reliefs"> <i style="--c:#c9e8b4"></i> Vallées, failles, rainures</label>
+      <label><input type="checkbox" id="nuit"> Noms dans la partie sombre</label>
+      <label><input type="checkbox" id="grille"> Grille de coordonnées</label>
+    </fieldset>
+    <label class="champ" for="densite">Quantité de noms <input id="densite" type="range" min="0" max="1" step="0.05" value="0.55"></label>
+    <label class="champ" for="taille">Taille du texte <input id="taille" type="range" min="0.7" max="1.6" step="0.05" value="1"></label>
+    <label class="champ" for="langue">Noms des mers et montagnes
+      <select id="langue"><option value="fr">En français</option><option value="la">En latin (UAI)</option></select></label>
+
+    <details id="calage"><summary>Corriger le calage</summary>
+      <p>Faites glisser le disque sur la photo pour le déplacer, son bord pour changer sa taille.</p>
+      <div class="rang"><button id="relancer">Relancer l'analyse avec ce disque</button><button id="autre">Autre orientation</button></div>
+      <label class="champ" for="rot">Rotation <span id="vrot"></span><input id="rot" type="range" min="-180" max="180" step="0.5"></label>
+      <label class="champ" for="lon0">Libration est-ouest <span id="vlon0"></span><input id="lon0" type="range" min="-9" max="9" step="0.1"></label>
+      <label class="champ" for="lat0">Libration nord-sud <span id="vlat0"></span><input id="lat0" type="range" min="-8" max="8" step="0.1"></label>
+      <label><input type="checkbox" id="miroir"> Image en miroir</label>
+      <button id="annuler">Annuler mes corrections</button>
+    </details>
+  </div>
+  <p class="note">Est et ouest sont ceux de la Lune : l'est est du côté de la Mer des Crises. Noms : UAI. Cartes : NASA LRO. Missions jusqu'à fin 2025.</p>
+</aside>
+<script src="lib/jspdf.umd.min.js"></script>
+<script src="js/donnees.js"></script>
+<script src="js/missions.js"></script>
+<script src="js/moteur.js"></script>
+<script src="js/annotation.js"></script>
+<script src="js/export.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>
