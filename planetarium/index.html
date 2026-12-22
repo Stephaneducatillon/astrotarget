@@ -35,6 +35,7 @@ input[type=checkbox]{width:20px;height:20px;accent-color:var(--accent);flex:none
 #haut button{background:var(--panneau)}
 #haut button[aria-expanded=true]{border-color:var(--accent)}
 #lieu{overflow:hidden;text-overflow:ellipsis;flex:0 1 auto}
+#haut{--claude-color:#e9f0ee;--claude-background:#0d2027;--claude-radius:10px;--claude-height:44px}
 .outils{display:flex;gap:8px;flex:none}
 #temps{bottom:var(--b);left:50%;translate:-50%;padding:8px;display:flex;gap:6px;align-items:center;max-width:calc(100vw - 20px)}
 #temps input{width:215px}
@@ -80,6 +81,7 @@ body:has(.panneau:not([hidden])) #fiche{display:none}
   <div class="outils">
     <button aria-expanded="false" data-panneau="p-recherche">Chercher</button>
     <button aria-expanded="false" data-panneau="p-calques">Affichage</button>
+    <claude-share></claude-share><!-- bouton Partager, visible seulement sur claude.ai -->
   </div>
 </div>
 
