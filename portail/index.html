@@ -1,0 +1,381 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mes applications d'astronomie</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='15' fill='%23070b16'/%3E%3Cpath d='M20 6a11 11 0 1 0 0 20 13 13 0 0 1 0-20z' fill='%23efe6d2'/%3E%3C/svg%3E">
+<style>
+:root {
+  color-scheme: dark;
+  --fond: #111a2e; --releve: #1a2540; --champ: #0b1222; --oculaire: #060a14;
+  --trait: #2f3d5e; --bord: #6b7ca3;
+  --texte: #ece8dd; --doux: #a9b4cc;
+  --oiii: #5fd3c0; --ha: #ff8577;
+}
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+body { margin: 0; min-height: 100vh; background: var(--fond); color: var(--texte);
+  font: 1rem/1.5 "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif; }
+.page { max-width: 1120px; margin: 0 auto; padding: 40px 24px 72px; }
+header { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 16px; }
+h1 { margin: 0; font: 600 2rem/1.2 "Segoe UI Variable Display", "Segoe UI", system-ui, sans-serif; letter-spacing: -.02em; text-wrap: balance; }
+h2 { margin: 48px 0 12px; font-size: 1.125rem; font-weight: 600; color: var(--doux); }
+p { margin: 0; }
+button, input, select, textarea { font: inherit; color: inherit; }
+button { cursor: pointer; min-height: 40px; padding: 7px 16px; border: 1px solid var(--bord); border-radius: 8px; background: transparent; }
+button:hover { background: var(--releve); }
+button.principal { background: var(--texte); border-color: var(--texte); color: #111a2e; font-weight: 600; }
+button.principal:hover { background: #fff; }
+button.danger { color: var(--ha); border-color: var(--ha); }
+button:disabled { opacity: .45; cursor: default; }
+:focus-visible { outline: 2px solid var(--oiii); outline-offset: 2px; }
+
+/* Vue publique : chaque application est un champ d'oculaire */
+.grille { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 320px), 1fr)); gap: 8px 16px; margin: 0 -12px; }
+.app { display: flex; gap: 18px; align-items: center; width: 100%; padding: 12px; border: 0; border-radius: 16px;
+  text-align: left; text-decoration: none; color: inherit; background: transparent; }
+.app:hover { background: var(--releve); }
+.oculaire { flex: none; width: 104px; height: 104px; border-radius: 50%; overflow: hidden; background: var(--oculaire);
+  box-shadow: 0 0 0 1px var(--trait), 0 0 0 5px #0a1020, 0 0 0 6px var(--trait); margin: 6px; }
+.oculaire svg { display: block; width: 100%; height: 100%; }
+.nom { display: block; font-size: 1.125rem; font-weight: 600; line-height: 1.3; }
+.desc { display: block; margin-top: 4px; color: var(--doux); font-size: .9375rem; line-height: 1.45; }
+@media (prefers-reduced-motion: no-preference) {
+  .oculaire svg { transition: transform .5s ease-out; }
+  .app:hover svg { transform: scale(1.14); }
+}
+
+/* Administration */
+.barre { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 24px; padding: 16px; border-radius: 12px; background: var(--releve); }
+.barre button:hover { background: var(--trait); }
+.barre .principal:hover { background: #fff; }
+.barre .fin { margin-left: auto; }
+.lignes { list-style: none; margin: 0; padding: 0; border-top: 1px solid var(--trait); }
+.lignes li { display: grid; grid-template-columns: 48px minmax(0, 1fr) 9.5em auto; gap: 16px; align-items: center; padding: 12px 0; border-bottom: 1px solid var(--trait); }
+.lignes .oculaire { width: 44px; height: 44px; margin: 2px; box-shadow: 0 0 0 1px var(--trait); }
+.masquee .oculaire { opacity: .35; }
+.lignes .nom { font-size: 1rem; }
+.chemin { color: var(--doux); font-size: .875rem; overflow-wrap: anywhere; }
+.manque { color: var(--ha); }
+.actions { display: flex; gap: 6px; }
+.actions .fleche { width: 40px; padding: 0; }
+.bascule { display: inline-flex; align-items: center; gap: 10px; min-height: 40px; cursor: pointer; }
+.bascule input { appearance: none; flex: none; width: 44px; height: 24px; margin: 0; border: 1px solid var(--bord); border-radius: 12px; background: var(--champ); cursor: pointer;
+  background-image: radial-gradient(circle, var(--doux) 8px, transparent 8.5px); background-size: 22px 22px; background-repeat: no-repeat; background-position: 0 0; }
+.bascule input:checked { background-color: #1f6d62; border-color: var(--oiii); background-position: 20px 0;
+  background-image: radial-gradient(circle, #fff 8px, transparent 8.5px); }
+
+.vide { margin-top: 48px; max-width: 34em; color: var(--doux); }
+.vide strong { display: block; color: var(--texte); font-size: 1.25rem; margin-bottom: 4px; }
+#message { display: flex; gap: 16px; align-items: center; position: fixed; left: 50%; bottom: 24px; translate: -50% 0; width: max-content; max-width: min(92vw, 640px); padding: 12px 18px; border-radius: 10px;
+  background: var(--texte); color: #111a2e; box-shadow: 0 8px 28px #0008; overflow-wrap: anywhere; }
+#message span { min-width: 0; }
+#message button { flex: none; border-color: currentColor; }
+#message button:hover { background: #111a2e22; }
+#message.erreur { background: var(--ha); }
+
+dialog { width: min(560px, calc(100vw - 32px)); padding: 24px; border: 1px solid var(--trait); border-radius: 16px; background: var(--fond); color: inherit; }
+dialog::backdrop { background: #04070fcc; }
+dialog h2 { margin: 0 0 16px; color: var(--texte); font-size: 1.25rem; }
+dialog label { display: block; margin-top: 14px; font-weight: 600; }
+dialog input, dialog select, dialog textarea { width: 100%; margin-top: 4px; padding: 8px 12px; border: 1px solid var(--bord); border-radius: 8px; background: var(--champ); font-weight: 400; }
+dialog textarea { resize: vertical; }
+.aide { margin-top: 4px; color: var(--doux); font-size: .875rem; }
+.duo { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+.avec-bouton { display: flex; gap: 8px; align-items: end; }
+.avec-bouton label { flex: 1; min-width: 0; }
+.pied { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; margin-top: 24px; }
+.pied .danger { margin-right: auto; }
+.faute { margin-top: 14px; color: var(--ha); }
+
+@media (max-width: 760px) {
+  .page { padding: 24px 16px 72px; }
+  h1 { font-size: 1.625rem; }
+  .oculaire { width: 80px; height: 80px; }
+  .lignes li { grid-template-columns: 48px minmax(0, 1fr); gap: 8px 12px; }
+  .lignes .bascule, .actions { grid-column: 2; }
+  .barre .fin { margin-left: 0; }
+}
+</style>
+</head>
+<body>
+<div class="page">
+  <header>
+    <h1>Mes applications d'astronomie</h1>
+    <button id="ouvrir-admin" hidden>Administration</button>
+  </header>
+  <div class="barre" id="barre" hidden>
+    <button class="principal" id="ajouter">Ajouter une application</button>
+    <button id="rechercher">Rechercher sur l'ordinateur</button>
+    <button id="changer-mdp">Changer le mot de passe</button>
+    <button class="fin" id="quitter">Quitter l'administration</button>
+  </div>
+  <main id="contenu"></main>
+</div>
+<div id="message" hidden><span role="status"></span><button aria-label="Fermer le message">Fermer</button></div>
+
+<dialog id="d-connexion"><form>
+  <h2></h2>
+  <p class="aide" id="connexion-aide"></p>
+  <label id="l-actuel">Mot de passe actuel<input type="password" name="actuel" autocomplete="current-password"></label>
+  <label><span id="connexion-libelle"></span><input type="password" name="mot" required></label>
+  <p class="faute" role="alert" hidden></p>
+  <div class="pied"><button type="button" data-fermer>Annuler</button><button class="principal" id="connexion-ok"></button></div>
+</form></dialog>
+
+<dialog id="d-app"><form>
+  <h2></h2>
+  <label>Nom<input name="nom" maxlength="60" required></label>
+  <label>Description<textarea name="description" rows="2" maxlength="200"></textarea></label>
+  <div class="avec-bouton">
+    <label>Fichier ou adresse<input name="emplacement" spellcheck="false" autocomplete="off"></label>
+    <button type="button" id="parcourir">Parcourir…</button>
+  </div>
+  <p class="aide">Une page .html, un programme, un script .py ou une adresse http://…</p>
+  <div class="duo">
+    <label>Rubrique<input name="categorie" list="rubriques" maxlength="60" autocomplete="off"></label>
+    <label>Illustration<select name="icone"></select></label>
+  </div>
+  <datalist id="rubriques"></datalist>
+  <p class="faute" role="alert" hidden></p>
+  <div class="pied"><button type="button" class="danger" id="supprimer">Supprimer</button><button type="button" data-fermer>Annuler</button><button class="principal">Enregistrer</button></div>
+</form></dialog>
+
+<dialog id="d-recherche"><form>
+  <h2>Rechercher les applications</h2>
+  <p>Le portail cherche vos applications d'astronomie dans votre dossier personnel. Celles qui sont déjà localisées ne changent pas.</p>
+  <label>Chercher ailleurs (facultatif)<input name="dossier" placeholder="D:\Astronomie" spellcheck="false" autocomplete="off"></label>
+  <p class="faute" role="alert" hidden></p>
+  <div class="pied"><button type="button" data-fermer>Annuler</button><button class="principal">Rechercher</button></div>
+</form></dialog>
+
+<script>
+"use strict";
+const $ = id => document.getElementById(id);
+
+// Illustrations : ce que l'on verrait dans l'oculaire (champ 100 × 100).
+const etoiles = (...p) => p.map(([x, y, r = 0.9]) => `<circle cx="${x}" cy="${y}" r="${r}" fill="#dfe6f5"/>`).join("");
+const FOND = etoiles([20, 32], [78, 24, 1.2], [30, 78, 1.1], [84, 66], [62, 88, .7], [14, 56, .7], [48, 12, .8]);
+const ILLUSTRATIONS = {
+  etoile: ["Étoile", FOND + `<circle cx="50" cy="50" r="13" fill="#9cc4ff" opacity=".18"/><path d="M50 22v56M22 50h56" stroke="#cfe0ff" stroke-width="1"/><circle cx="50" cy="50" r="6" fill="#f4f8ff"/>`],
+  lune: ["Lune", FOND + `<circle cx="50" cy="50" r="25" fill="#1b2335"/><path d="M50 25a25 25 0 0 1 0 50 34 34 0 0 0 0-50z" fill="#efe6d2"/>`],
+  crateres: ["Cratères", `<circle cx="62" cy="62" r="54" fill="#d6cdb9"/><g fill="#a89f8c"><ellipse cx="48" cy="44" rx="14" ry="10"/><ellipse cx="72" cy="58" rx="17" ry="13"/><circle cx="44" cy="74" r="7"/></g><g fill="none" stroke="#f7f1e2" stroke-width="1.6"><circle cx="44" cy="74" r="7"/><circle cx="66" cy="84" r="4"/><circle cx="30" cy="58" r="3"/></g><path d="M44 74 26 26M22 26h10" stroke="#ff8577" stroke-width="1.4" fill="none"/>`],
+  cible: ["Galaxie", FOND + `<g transform="rotate(-32 50 50)"><ellipse cx="50" cy="50" rx="31" ry="11" fill="#7f93c9" opacity=".3"/><ellipse cx="50" cy="50" rx="20" ry="6.5" fill="#c3cdea" opacity=".5"/><ellipse cx="50" cy="50" rx="7" ry="4.5" fill="#fff2d6"/></g>`],
+  constellation: ["Constellation", FOND + `<path d="M18 40 32 36 43 43 55 47 60 62 80 60 78 44 55 47" fill="none" stroke="#6b7ca3" stroke-width="1"/>` + etoiles([18, 40, 2.2], [32, 36, 2.4], [43, 43, 2.1], [55, 47, 1.7], [60, 62, 2.2], [80, 60, 2.6], [78, 44, 2.6])],
+  transit: ["Transit", `<circle cx="50" cy="50" r="33" fill="#f6b545"/><circle cx="38" cy="60" r="2.4" fill="#a96a14"/><circle cx="43" cy="62.500" r="1.400" fill="#a96a14"/><path d="M4 74 96 24" stroke="#5fd3c0" stroke-width="1" stroke-dasharray="3 4"/><g transform="translate(55 46.300) rotate(-28)" fill="#0b1222"><rect x="-6" y="-1" width="12" height="2"/><rect x="-7" y="-6" width="3" height="12"/><rect x="4" y="-6" width="3" height="12"/></g>`],
+  comete: ["Comète", FOND + `<path d="M34 66 88 14 46 74z" fill="#7fb7ff" opacity=".3"/><path d="M36 64 90 34 44 72z" fill="#ffe9c0" opacity=".35"/><circle cx="38" cy="68" r="9" fill="#5fd3c0" opacity=".35"/><circle cx="38" cy="68" r="4" fill="#f0fffb"/>`],
+  planete: ["Planète et satellites", `<path d="M4 58 96 42" stroke="#2f3d5e"/><g transform="rotate(-10 50 50)"><circle cx="50" cy="50" r="16" fill="#d9b48a"/><path d="M35 45h30M34.500 53h31" stroke="#a87750" stroke-width="3"/></g><circle cx="62" cy="48" r="1.800" fill="#1a1008"/>` + etoiles([14, 56.3, 1.9], [27, 54, 1.6], [77, 45.3, 1.7], [89, 43.2, 2.1])],
+  courbe: ["Courbe de lumière", `<path d="M14 30v44h74" fill="none" stroke="#6b7ca3"/><path d="M16 62c8 0 9-30 17-30s13 34 22 34 9-34 17-34 8 18 13 26" fill="none" stroke="#5fd3c0" stroke-width="1.200"/><g fill="#f4f8ff"><circle cx="21" cy="55" r="2"/><circle cx="28" cy="37" r="2"/><circle cx="37" cy="35" r="2"/><circle cx="45" cy="54" r="2"/><circle cx="56" cy="65" r="2"/><circle cx="64" cy="48" r="2"/><circle cx="72" cy="32" r="2"/><circle cx="81" cy="49" r="2"/></g>`],
+  pile: ["Images empilées", `<g stroke="#6b7ca3" fill="#0b1222"><rect x="22" y="20" width="42" height="42" rx="2"/><rect x="29" y="28" width="42" height="42" rx="2"/><rect x="36" y="36" width="42" height="42" rx="2" stroke="#ece8dd"/></g><ellipse cx="57" cy="57" rx="15" ry="11" fill="#ff8577" opacity=".45"/><ellipse cx="55" cy="58" rx="8" ry="6" fill="#ffc2a8" opacity=".6"/>` + etoiles([43, 44, 1.2], [70, 45, 1], [66, 72, 1.3], [44, 70, .9], [57, 56, 1.4])],
+  ouverture: ["Mesure photométrique", etoiles([22, 66, 1.6], [76, 26, 2], [80, 74, 1.2], [26, 26, 1.2]) + `<circle cx="50" cy="50" r="8" fill="#cfe0ff" opacity=".3"/><circle cx="50" cy="50" r="5" fill="#f4f8ff"/><g fill="none"><circle cx="50" cy="50" r="12" stroke="#5fd3c0" stroke-width="1.500"/><circle cx="50" cy="50" r="20" stroke="#ff8577" stroke-dasharray="3 2.500"/><circle cx="50" cy="50" r="27" stroke="#ff8577" stroke-dasharray="3 2.500"/></g>`],
+};
+
+let etat = { apps: [], admin: false, protege: false };
+let jeton = sessionStorage.getItem("jeton") || "";
+
+function el(balise, attributs = {}, ...enfants) {
+  const e = document.createElement(balise);
+  for (const [k, v] of Object.entries(attributs)) {
+    if (k.startsWith("on")) e.addEventListener(k.slice(2), v);
+    else if (k in e) e[k] = v;
+    else e.setAttribute(k, v);
+  }
+  e.append(...enfants);
+  return e;
+}
+
+function oculaire(icone) {
+  const e = el("span", { className: "oculaire", "aria-hidden": "true" });
+  e.innerHTML = `<svg viewBox="0 0 100 100">${(ILLUSTRATIONS[icone] || ILLUSTRATIONS.etoile)[1]}</svg>`;
+  return e;
+}
+
+let minuterie;
+function dire(texte, erreur = false) {
+  clearTimeout(minuterie);
+  $("message").firstChild.textContent = texte;
+  $("message").classList.toggle("erreur", erreur);
+  $("message").hidden = false;
+  // Une erreur reste affichée : elle peut contenir une commande à copier.
+  if (!erreur) minuterie = setTimeout(fermerMessage, 5000);
+}
+function fermerMessage() { $("message").hidden = true; }
+$("message").lastChild.onclick = fermerMessage;
+
+async function appel(chemin, corps) {
+  const options = { headers: { "X-Jeton": jeton } };
+  if (corps) {
+    options.method = "POST";
+    options.headers["Content-Type"] = "application/json";
+    options.body = JSON.stringify(corps);
+  }
+  let r;
+  try { r = await fetch("/api/" + chemin, options); }
+  catch { throw new Error("Le portail est arrêté. Relancez lancer.bat, puis rechargez cette page."); }
+  const data = await r.json();
+  if (r.status === 401) { garderJeton(""); await charger(); }
+  if (!r.ok) throw new Error(data.erreur || "Une erreur est survenue.");
+  return data;
+}
+
+function garderJeton(valeur) {
+  jeton = valeur;
+  if (valeur) sessionStorage.setItem("jeton", valeur);
+  else sessionStorage.removeItem("jeton");
+}
+
+async function charger() {
+  etat = await appel("etat");
+  if (!etat.admin) garderJeton("");
+  afficher();
+}
+
+async function agir(commande, corps) {
+  try { await appel(commande, corps); await charger(); }
+  catch (e) { dire(e.message, true); if (etat.admin) afficher(); }
+}
+
+function afficher() {
+  $("ouvrir-admin").hidden = etat.admin;
+  $("barre").hidden = !etat.admin;
+  const contenu = $("contenu");
+  // Retrouve le bouton utilisé après le nouvel affichage (navigation au clavier).
+  const actif = document.activeElement?.dataset?.cle;
+  contenu.replaceChildren();
+  const rubriques = Map.groupBy ? Map.groupBy(etat.apps, a => a.categorie)
+    : etat.apps.reduce((m, a) => m.set(a.categorie, [...(m.get(a.categorie) || []), a]), new Map());
+  for (const [nom, apps] of rubriques) {
+    contenu.append(el("section", {}, el("h2", {}, nom), etat.admin
+      ? el("ul", { className: "lignes" }, ...apps.map(ligne))
+      : el("div", { className: "grille" }, ...apps.map(carte))));
+  }
+  if (!etat.apps.length) contenu.append(el("div", { className: "vide" },
+    el("strong", {}, "Aucune application à afficher"),
+    "Ouvrez l'administration pour localiser vos applications ou les rendre visibles."));
+  if (actif) contenu.querySelector(`[data-cle="${CSS.escape(actif)}"]`)?.focus();
+}
+
+function carte(app) {
+  const dedans = [oculaire(app.icone), el("span", {},
+    el("span", { className: "nom" }, app.nom), el("span", { className: "desc" }, app.description))];
+  if (app.url) return el("a", { className: "app", href: app.url, target: "_blank", rel: "noopener" }, ...dedans);
+  return el("button", { className: "app", onclick: () => ouvrir(app) }, ...dedans);
+}
+
+async function ouvrir(app) {
+  dire(`Ouverture de ${app.nom}…`);
+  try { dire(`${app.nom} : ${(await appel("lancer", { id: app.id })).message}`); }
+  catch (e) { dire(e.message, true); }
+}
+
+function ligne(app, i, groupe) {
+  const cle = action => ({ "data-cle": app.id + "/" + action });
+  const chemin = app.nature ? el("div", { className: "chemin" }, app.emplacement)
+    : el("div", { className: "chemin manque" }, app.emplacement ? `Introuvable : ${app.emplacement}` : "Pas encore localisée sur cet ordinateur");
+  const bascule = el("label", { className: "bascule" },
+    el("input", { type: "checkbox", role: "switch", checked: app.visible, "aria-label": `${app.nom} visible`, ...cle("visible"),
+      onchange: e => agir("visibilite", { id: app.id, visible: e.target.checked }) }),
+    app.visible ? "Visible" : "Masquée");
+  const fleche = (sens, signe, bloque) => el("button", { className: "fleche", disabled: bloque, ...cle(sens),
+    "aria-label": `Déplacer ${app.nom} vers le ${sens}`, title: `Vers le ${sens}`,
+    onclick: () => agir("deplacer", { id: app.id, sens }) }, signe);
+  return el("li", { className: app.visible ? "" : "masquee" }, oculaire(app.icone),
+    el("div", {}, el("span", { className: "nom" }, app.nom), chemin), bascule,
+    el("div", { className: "actions" }, fleche("haut", "↑", i === 0), fleche("bas", "↓", i === groupe.length - 1),
+      el("button", { disabled: !app.nature, "aria-label": `Ouvrir ${app.nom}`,
+        onclick: () => app.url ? window.open(app.url, "_blank", "noopener") : ouvrir(app) }, "Ouvrir"),
+      el("button", { "aria-label": `Modifier ${app.nom}`, ...cle("modifier"), onclick: () => editer(app) }, "Modifier")));
+}
+
+// ─── Fenêtres ───
+function preparer(id, envoyer) {
+  const d = $(id), form = d.querySelector("form"), faute = d.querySelector(".faute");
+  const montrer = texte => { faute.textContent = texte; faute.hidden = !texte; };
+  d.querySelector("[data-fermer]").onclick = () => d.close();
+  form.onsubmit = async e => {
+    e.preventDefault();
+    const bouton = form.querySelector(".pied .principal"), libelle = bouton.textContent;
+    montrer("");
+    bouton.disabled = true;
+    bouton.textContent = "Un instant…";
+    try { await envoyer(Object.fromEntries(new FormData(form))); d.close(); await charger(); }
+    catch (err) { montrer(err.message); }
+    bouton.disabled = false;
+    bouton.textContent = libelle;
+  };
+  return { form, montrer, ouvrir() { montrer(""); d.showModal(); }, fermer: () => d.close(), titre: t => { d.querySelector("h2").textContent = t; } };
+}
+
+let modeMdp; // "connexion", "creation" ou "changement"
+const connexion = preparer("d-connexion", async v => {
+  const r = modeMdp === "connexion" ? await appel("connexion", { mot: v.mot })
+    : await appel("mot-de-passe", { nouveau: v.mot, actuel: v.actuel });
+  garderJeton(r.jeton);
+  if (modeMdp === "changement") dire("Mot de passe changé.");
+});
+function demanderMdp(mode) {
+  modeMdp = mode;
+  connexion.form.reset();
+  connexion.titre({ connexion: "Administration", creation: "Protéger l'administration", changement: "Changer le mot de passe" }[mode]);
+  $("connexion-aide").textContent = mode === "connexion" ? "" : "Au moins 6 caractères.";
+  $("connexion-libelle").textContent = mode === "changement" ? "Nouveau mot de passe" : "Mot de passe";
+  $("connexion-ok").textContent = { connexion: "Se connecter", creation: "Créer le mot de passe", changement: "Changer" }[mode];
+  $("l-actuel").hidden = mode !== "changement";
+  connexion.form.mot.autocomplete = mode === "connexion" ? "current-password" : "new-password";
+  connexion.ouvrir();
+  (mode === "changement" ? connexion.form.actuel : connexion.form.mot).focus();
+}
+
+let enCours = null;
+const fiche = preparer("d-app", v => appel("enregistrer", { ...v, id: enCours?.id || "" }));
+function editer(app) {
+  enCours = app;
+  fiche.form.reset();
+  fiche.titre(app ? `Modifier ${app.nom}` : "Ajouter une application");
+  for (const nom of ["nom", "description", "emplacement", "categorie", "icone"]) {
+    fiche.form.elements[nom].value = app ? app[nom] : nom === "icone" ? "etoile" : "";
+  }
+  $("rubriques").replaceChildren(...[...new Set(etat.apps.map(a => a.categorie))].map(value => el("option", { value })));
+  $("supprimer").hidden = !app || app.integree;
+  fiche.ouvrir();
+}
+$("supprimer").onclick = async () => {
+  if (!confirm(`Retirer ${enCours.nom} du portail ? Le fichier reste sur l'ordinateur.`)) return;
+  fiche.fermer();
+  await agir("supprimer", { id: enCours.id });
+};
+$("parcourir").onclick = async e => {
+  const bouton = e.currentTarget;
+  bouton.disabled = true;
+  fiche.montrer("");
+  try {
+    const { chemin } = await appel("parcourir", {});
+    if (chemin) fiche.form.emplacement.value = chemin;
+  } catch (err) { fiche.montrer(err.message); }
+  bouton.disabled = false;
+};
+
+const recherche = preparer("d-recherche", async v => {
+  const r = await appel("detecter", v);
+  dire((r.ajoutees.length ? `Localisées : ${r.ajoutees.join(", ")}.` : "Aucune nouvelle application trouvée.")
+    + (r.complet ? "" : " Recherche interrompue après 30 secondes : indiquez un dossier plus précis."));
+});
+
+for (const [cle, [nom]] of Object.entries(ILLUSTRATIONS)) fiche.form.icone.append(el("option", { value: cle }, nom));
+$("ouvrir-admin").onclick = () => demanderMdp(etat.protege ? "connexion" : "creation");
+$("changer-mdp").onclick = () => demanderMdp("changement");
+$("ajouter").onclick = () => editer(null);
+$("rechercher").onclick = () => { recherche.form.reset(); recherche.ouvrir(); };
+$("quitter").onclick = async () => { await agir("deconnexion", {}); };
+
+if (location.protocol === "file:") {
+  $("contenu").append(el("div", { className: "vide" }, el("strong", {}, "Lancez le portail avec lancer.bat"),
+    "Ouverte seule, cette page ne peut pas démarrer vos programmes. S'il est déjà lancé : ",
+    el("a", { href: "http://127.0.0.1:8770/", style: "color:var(--oiii)" }, "ouvrir le portail"), "."));
+} else {
+  charger().then(() => { $("ouvrir-admin").hidden = etat.admin; }).catch(e => dire(e.message, true));
+}
+</script>
+</body>
+</html>
